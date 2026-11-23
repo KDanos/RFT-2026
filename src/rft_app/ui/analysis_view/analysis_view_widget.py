@@ -171,7 +171,7 @@ class AnalysisViewWidget(QWidget):
         # Extract the names of the columns selected from the tree
         selected_columns = self.tabular_sidebar.get_selected_columns_names()
 
-        # Rebuild the persisted view object (df and column specs)
+        # Rebuild the persisted AnalysisView (df and column specs)
         refresh_view_object_from_column_tree_selection(
             self.view, self.analysis, self.project, selected_columns
         )

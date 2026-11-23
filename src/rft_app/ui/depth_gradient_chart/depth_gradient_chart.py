@@ -525,7 +525,7 @@ class DepthGradientChart(pg.PlotWidget):
         self.all_lines.append(new_line)
         new_line.refresh_geometry()
 
-        # Add a StraightLineAnnotation object for persistance on the view object
+        # Add a StraightLineAnnotation for persistence on the AnalysisView
         to_save = StraightLineAnnotation(
             start_si=new_line.starting_point,
             end_si=new_line.end_point,

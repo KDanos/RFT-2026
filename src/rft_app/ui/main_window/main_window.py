@@ -309,7 +309,7 @@ class MainWindowKD(QMainWindow):
         self.analysis_workspace.refresh_tabs_from_project(analysis, new_analysis_view_obj)
 
     def _create_new_analysis_view(self, analysis: AnalysisObject) -> None:
-        # Launch the dialog window for the creation of a new view object
+        # Launch the dialog for creating a new AnalysisView
         dlg = NewViewDialog(self, analysis, self.project)
         if dlg.exec() != QDialog.DialogCode.Accepted:
             return
@@ -361,7 +361,7 @@ class MainWindowKD(QMainWindow):
         # Update the project sidebar
         self.project_sidebar.all_analyses_tree.refresh_self()
 
-        # Update all the view objects of the analysis
+        # Update all AnalysisView instances for this analysis
         for view in analysis.analysis_views:
             view.df = analysis.analysis_dataset.dataframe.copy()
             view.column_specs = list(analysis.analysis_dataset.column_specs)
@@ -377,7 +377,7 @@ class MainWindowKD(QMainWindow):
             view.sidebar.primary_series_identifier = "None"
             view.sidebar.secondary_series_identifier = "None"
 
-        # Identify the Analyis View Widgets and update
+        # Identify the AnalysisViewWidget instances and update
         outer = self.analysis_workspace.analyses_tabs
         for i in range(outer.count()):
             page = outer.widget(i)

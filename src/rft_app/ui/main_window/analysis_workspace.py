@@ -246,7 +246,7 @@ class AnalysisWorkspace(QFrame):
 
         idx = analysis_tab.addTab(widget, view.name)
 
-        #Remember to which ViewObject this inner tab belongs to (for close and visibility handling)
+        # Remember to which AnalysisView this inner tab belongs (for close and visibility handling)
         widget.setProperty("view_object", view)
 
         if select:
