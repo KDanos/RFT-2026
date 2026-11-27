@@ -270,6 +270,7 @@ def is_numeric(value)-> bool:
         return False
 
 def make_tree_item_checkable(item:QTreeWidgetItem)->None:
+    """Make all the children of a node checkable"""
     for idx in range(item.childCount()):     
         column_item = item.child(idx)
         column_item.setFlags(column_item.flags()

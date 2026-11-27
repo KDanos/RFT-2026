@@ -7,6 +7,7 @@ class ProjectSignals(QObject):
     fluids_changed = pyqtSignal([],[object])
     project_units_changed = pyqtSignal()
     analysis_dataset_changed = pyqtSignal(AnalysisObject)
+    user_dataset_changed = pyqtSignal()
 
     # Inherited variables
     # None

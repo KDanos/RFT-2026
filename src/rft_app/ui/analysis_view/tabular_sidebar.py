@@ -3,6 +3,7 @@ from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QFrame, QMenu, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 from project import AnalysisObject, AnalysisView, ProjectDataManager
+from ui.analysis_view.analysis_view_data_manager import add_user_column
 from ui.main_window.project_signals import ProjectSignals
 from ui.widgets.dialog_edit_analysis_dataset import DialogEditViewAnalysisDataSet
 from utilities import make_tree_item_checkable
@@ -44,6 +45,8 @@ class TabularSidebar(QFrame):
         self.main_layout = QVBoxLayout(self)
 
         self.build_analysis_data_tree()
+        self.build_user_data_tree()
+        self.main_layout.addStretch()
 
     def _connect_signals(self) -> None:
         self.connect_analysis_data_tree_signals()
@@ -94,6 +97,33 @@ class TabularSidebar(QFrame):
         # Call the menu
         menu.exec(pos)
 
+    def _on_new_user_column_requested(self)->None:
+        add_user_column(
+            view = self.view, 
+            name = "Zone",
+            quantity_key=  None,
+            unit = None
+        )
+        self.build_user_data_tree()
+
+        # Emit a signal to inform the main window
+        self.signals.user_dataset_changed.emit()
+    
+    def _on_user_data_tree_context_menu_requested(self, position:QPoint)->None:
+        tree = self.user_data_tree
+
+        # Define the actions
+        self.actionAddColumn = QAction("Add column", tree)
+        self.actionAddColumn.triggered.connect(self._on_new_user_column_requested)
+
+        # Define the menu
+        menu = QMenu(tree)
+        menu.addAction(self.actionAddColumn)
+        pos= tree.mapToGlobal(position)
+        
+        # Call the menu
+        menu.exec(pos)
+
     #--------Public API--------
 
     def build_analysis_data_tree(self) -> None:
@@ -114,11 +144,49 @@ class TabularSidebar(QFrame):
         self._make_items_not_selectable(self.analysis_data_tree, self.analysis_data_tree.columns_level, 2)
         self.sync_checkboxes_from_view(self.view)
 
+    def build_user_data_tree(self) -> None:
+        
+        # Clear an existing analyisis user tree, if present
+        old = getattr(self, "user_data_tree", None)
+        if old:
+            self.main_layout.removeWidget(old)
+            old.deleteLater()
+
+        # Build a new instance of the user data tree
+        if self.view.user_dataset is None:
+            self.user_data_tree = QTreeWidget(self)
+            self.user_data_tree.setHeaderLabel("User Data")
+            self.user_data_tree.addTopLevelItem(QTreeWidgetItem(["None"]))
+        else:
+            user_dataset = self.view.user_dataset
+            self.user_data_tree = QTreeWidget(self)
+            self.user_data_tree.setHeaderLabel("User Data")
+            top_node = QTreeWidgetItem(["Columns"])
+            self.user_data_tree.addTopLevelItem(top_node)
+            for header in user_dataset.dataframe.columns:
+                tree_item = QTreeWidgetItem([header])
+                top_node.addChild(tree_item)
+            
+            with QSignalBlocker(self.user_data_tree):
+                make_tree_item_checkable(top_node)
+        
+         # Assign the custom menu policy (on right click)
+        self.user_data_tree.header().setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        
+        # Remove the frame border around the tree
+        self.user_data_tree.setFrameShape(QFrame.Shape.NoFrame)
+        
+        # Connect the signals
+        self.user_data_tree.header().customContextMenuRequested.connect(self._on_user_data_tree_context_menu_requested)
+
+        # Add the tree to the sidebar
+        self.main_layout.addWidget(self.user_data_tree)        
+
     def connect_analysis_data_tree_signals(self) -> None:
         self.analysis_data_tree.itemChanged.connect(self._on_column_selection_change)
         self.analysis_data_tree.header().customContextMenuRequested.connect(self._on_data_tree_context_menu_requested)
-
-
+        
+    
     def get_selected_columns_names(self) -> list[str]:
         names = []
         columns_level = self.analysis_data_tree.columns_level

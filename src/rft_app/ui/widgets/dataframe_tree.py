@@ -1,4 +1,4 @@
-from PyQt6.QtWidgets import QTreeWidget, QTreeWidgetItem, QWidget
+from PyQt6.QtWidgets import QFrame, QTreeWidget, QTreeWidgetItem, QWidget
 from project import DataSet
 
 
@@ -38,6 +38,10 @@ class DataframeTree(QTreeWidget):
     #--------Private UI--------
 
     def _design_tree(self) -> None:
+        
+        # Remove the border around the tree frame
+        self.setFrameShape(QFrame.Shape.NoFrame)
+        
         # Create the dataframe object
         df = self.dataset.dataframe
 

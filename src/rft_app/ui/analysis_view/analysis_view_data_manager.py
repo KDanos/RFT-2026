@@ -5,8 +5,11 @@ import pandas as pd
 from model.canonical_names import (CANONICAL_EXCESS_PRESSURE, CANONICAL_FORMATION_PRESSURE,
     CANONICAL_VERTICAL_DEPTH,)
 from model.fluid_model import Fluid
-from project import AnalysisObject, AnalysisView, ColumnSpec, ProjectDataManager
+from project import AnalysisObject, AnalysisView, ColumnSpec, DataSet, ProjectDataManager
+from ui.main_window.project_signals import ProjectSignals
+from utilities.global_functions import unique_name
 from units import get_project_default_units
+
 
 SERIES_COLORS = [
     "blue", "red", "green", "purple", "cyan",
@@ -30,6 +33,43 @@ class ScatterSeriesDefinition:
 
 
 #--------Public API--------
+
+def add_user_column(
+    view:AnalysisView, 
+    name:str, 
+    quantity_key:str, 
+    unit:str| None = None,
+    )->None:
+    """Adds the new column to the user dataset"""
+    
+    # Error catcher in case method is called from outside an analysis view
+    if view.analysis_object is None or view.analysis_object.analysis_dataset is None:
+        raise ValueError("AnalysisView has not analysis dataset")
+    analysis_df= view.analysis_object.analysis_dataset.dataframe 
+    
+    # Create a new dataset if one is not available
+    if view.user_dataset is None: 
+        view.user_dataset = DataSet(
+            name = f"{view.name}_user_dataset",
+            dataframe = pd.DataFrame(index = analysis_df.index),
+            column_specs = [])
+    user_df = view.user_dataset.dataframe
+
+    #Esnure name uniqueness
+    taken_names = list(user_df.columns)
+    if view.df is not None:
+        taken_names += list(view.df.columns)
+    name = unique_name(name, taken_names)
+
+    # Create a new pandas series
+    data_type = object if quantity_key == "text" else "Float64"
+        
+    series = pd.Series(pd.NA, index = analysis_df.index,dtype =data_type)
+    user_df[name]=series
+
+    # Add the new column specs
+    view.user_dataset.column_specs.append(ColumnSpec(name, quantity_key, unit))
+  
 
 def build_view_df_and_col_specs_from_column_selection(
         analysis_df: pd.DataFrame,

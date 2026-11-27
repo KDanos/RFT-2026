@@ -70,7 +70,7 @@ class MainWindowKD(QMainWindow):
             self,
             self.project,
             signals = self.signals,
-        )
+            )
 
         # Create the Sidebar
         self.project_sidebar = ProjectSidebar(self.project, self.signals)

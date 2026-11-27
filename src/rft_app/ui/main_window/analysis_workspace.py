@@ -2,6 +2,7 @@ from PyQt6.QtCore import QObject, QSignalBlocker
 from PyQt6.QtWidgets import QFrame, QTabWidget, QVBoxLayout, QWidget
 
 from project import AnalysisObject, AnalysisView, ProjectDataManager
+# from ui.main_window.main_window import MainWindowKD
 from ui.analysis_view import AnalysisViewWidget
 from ui.main_window.project_signals import ProjectSignals
 
@@ -21,6 +22,7 @@ class AnalysisWorkspace(QFrame):
         # Set project variables
         self.project: ProjectDataManager = project
         self.signals: ProjectSignals = signals
+        self.main_window = parent
 
         # Set module variables
         self._current_analysis: AnalysisObject | None = None
@@ -71,6 +73,9 @@ class AnalysisWorkspace(QFrame):
             for view in analysis.analysis_views:
                 view.is_visible = False
 
+        # Update the visibility tag on the all_analyses_tree
+        self.main_window.project_sidebar.all_analyses_tree.refresh_self()
+        
         self.analyses_tabs.removeTab(index)
         if page is not None:
             page.deleteLater()
@@ -120,8 +125,12 @@ class AnalysisWorkspace(QFrame):
         view_object = view_tab.property("view_object")
         if view_object is None:
             view_object = getattr(view_tab, "analysis_view_obj", None)
+        
+        # Mark the SSOT view object as not visible
         if view_object is not None:
             view_object.is_visible = False
+        # Update the visibility tag on the all_analyses_tree
+        self.main_window.project_sidebar.all_analyses_tree.refresh_self()
 
         tabs.removeTab(idx)
         view_tab.deleteLater()
@@ -274,8 +283,7 @@ class AnalysisWorkspace(QFrame):
                 widget = inner_tabs.widget(j)
                 if isinstance(widget, AnalysisViewWidget):
                     widget.on_project_units_changed()
-
-   
+ 
     def refresh_tabs_from_project(
         self,
         target_analysis: AnalysisObject | None = None,

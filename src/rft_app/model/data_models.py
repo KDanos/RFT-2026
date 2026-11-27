@@ -10,6 +10,17 @@ import pandas as pd
 from model.fluid_model import Fluid, FluidContact
 from model.view_state import RectAnnotation, StraightLineAnnotation, ViewWidgetSidebar
 
+@dataclass
+class DataSet:
+    """Contains the dataframe, column specs and metadata of after data load for
+        persistence and usage in the project"""
+    name: str
+    dataframe: pd.DataFrame
+    column_specs: list[ColumnSpec]
+    info_log: list[DataSetLogEntry] = field(default_factory=list)
+    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
+    created_by: str = "Undefined"
+    user_comments: list[tuple[datetime, str]] = field(default_factory=list)
 
 @dataclass
 class AnalysisObject:
@@ -90,6 +101,7 @@ class AnalysisView:
         StraightLineAnnotation | RectAnnotation
         ] = field(default_factory=list)
     sidebar: ViewWidgetSidebar = field(default_factory=ViewWidgetSidebar)
+    user_dataset:DataSet|None = None
 
 
 @dataclass(frozen=True)
@@ -104,17 +116,7 @@ class ColumnSpec:
     unit: str | None = None
 
 
-@dataclass
-class DataSet:
-    """Contains the dataframe, column specs and metadata of after data load for
-        persistence and usage in the project"""
-    name: str
-    dataframe: pd.DataFrame
-    column_specs: list[ColumnSpec]
-    info_log: list[DataSetLogEntry] = field(default_factory=list)
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    created_by: str = "Undefined"
-    user_comments: list[tuple[datetime, str]] = field(default_factory=list)
+
 
 
 @dataclass

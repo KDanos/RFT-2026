@@ -170,6 +170,21 @@ class AnalysesTree(QTreeWidget):
                 view_item.setFlags(view_item.flags() | Qt.ItemFlag.ItemIsEditable)
                 view_item.setData(0, Qt.ItemDataRole.UserRole, view)
                 view_node.addChild(view_item)
+                
+                #User Data
+                user_data_item = QTreeWidgetItem(["User Data"])
+                view_item.addChild(user_data_item)
+                if (
+                    view.user_dataset is None 
+                    or view.user_dataset.dataframe is None 
+                    or len(view.user_dataset.dataframe.columns) ==0
+                    ): 
+                    dataset_item = QTreeWidgetItem(["None"])
+                    user_data_item.addChild(dataset_item)
+                else:
+                    for header in view.user_dataset.dataframe.columns:
+                        dataset_item = QTreeWidgetItem([header])
+                        user_data_item.addChild(dataset_item)
 
     def _capture_expanded_paths(self) -> set[tuple[str, ...]]:
         expanded_nodes: set[tuple[str, ...]] = set()

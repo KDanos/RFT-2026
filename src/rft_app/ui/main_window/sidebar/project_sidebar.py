@@ -93,7 +93,9 @@ class ProjectSidebar(QFrame):
         # Analyses Tree
         self.all_analyses_tree.analysis_renamed.connect(self.all_analyses_tree.refresh_self)
         self.all_analyses_tree.analysis_deleted.connect(self.all_analyses_tree.refresh_self)
-
+        
+        # Project signals
+        self.signals.user_dataset_changed.connect(self.all_analyses_tree.refresh_self)
     #--------Public API--------
 
     def refresh(self) -> None:
