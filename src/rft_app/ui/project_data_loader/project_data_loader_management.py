@@ -6,6 +6,8 @@ from units import STANDARD_QUANTITIES, normalise_from_user_units
 from utilities import force_numeric, unique_name
 
 def check_against_canonical_names(name:str)->str:
+    """Checks if a name is reserved for the project. 
+        If it is, the same name with a "user" subscribt is returned"""
     stripped = name.strip()
     if stripped in RESERVED_CANONICAL_NAMES:
         return (f"{stripped} ({USER_IMPORT_SUFFIX})")

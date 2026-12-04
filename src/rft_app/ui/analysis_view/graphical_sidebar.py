@@ -723,25 +723,32 @@ class GraphicalSidebar(QFrame):
         self.signals.fluids_changed.emit()
 
     def populate_identifier_combo(self, sender_combo: QComboBox) -> None:
-        # Clear any existing items
-        sender_combo.clear()
+        if sender_combo is self.primary_identifier_combo:
+            persisted_choice = self.sidebar_summary.primary_series_identifier
+        else:
+            persisted_choice = self.sidebar_summary.secondary_series_identifier
 
-        # Create a list of options
-        headers = self.view.df.columns
-        options = ["None"] + [
-            header for header in headers
-            if (
-                header != CANONICAL_EXCESS_PRESSURE
-                and header != CANONICAL_FORMATION_PRESSURE
-                and header != CANONICAL_VERTICAL_DEPTH
-                )
-            ]
-        # Add the items to the combo
-        for option in options:
-            sender_combo.addItem(option)
+        with QSignalBlocker(sender_combo):
+            sender_combo.clear()
+            headers = self.view.df.columns
+            options = ["None"] + [
+                header for header in headers
+                if (
+                    header != CANONICAL_EXCESS_PRESSURE
+                    and header != CANONICAL_FORMATION_PRESSURE
+                    and header != CANONICAL_VERTICAL_DEPTH
+                    )
+                ]
+            for option in options:
+                sender_combo.addItem(option)
 
-        # Force the original identifier selection to None
-        sender_combo.setCurrentIndex(0)
+        idx = sender_combo.findText(persisted_choice)
+        sender_combo.setCurrentIndex(idx if idx >= 0 else 0)
+
+        if sender_combo is self.primary_identifier_combo:
+            self.sidebar_summary.primary_series_identifier = sender_combo.currentText()
+        else:
+            self.sidebar_summary.secondary_series_identifier = sender_combo.currentText()
 
     def refresh_self(self) -> None:
         self._populate_all_fluid_combos()

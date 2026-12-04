@@ -6,9 +6,8 @@ from model.canonical_names import (CANONICAL_EXCESS_PRESSURE, CANONICAL_FORMATIO
     CANONICAL_VERTICAL_DEPTH,)
 from model.fluid_model import Fluid
 from project import AnalysisObject, AnalysisView, ColumnSpec, DataSet, ProjectDataManager
-from ui.main_window.project_signals import ProjectSignals
-from utilities.global_functions import unique_name
 from units import get_project_default_units
+from utilities.global_functions import unique_name
 
 
 SERIES_COLORS = [
@@ -35,64 +34,177 @@ class ScatterSeriesDefinition:
 #--------Public API--------
 
 def add_user_column(
-    view:AnalysisView, 
-    name:str, 
-    quantity_key:str, 
-    unit:str| None = None,
-    )->None:
-    """Adds the new column to the user dataset"""
-    
-    # Error catcher in case method is called from outside an analysis view
+    view: AnalysisView,
+    name: str,
+    quantity_key: str | None,
+    unit: str | None = None,
+    ) -> str:
+    """Adds the new column to the user dataset and returns the final column name."""
     if view.analysis_object is None or view.analysis_object.analysis_dataset is None:
         raise ValueError("AnalysisView has not analysis dataset")
-    analysis_df= view.analysis_object.analysis_dataset.dataframe 
-    
-    # Create a new dataset if one is not available
-    if view.user_dataset is None: 
+    analysis_df = view.analysis_object.analysis_dataset.dataframe
+
+    if view.user_dataset is None:
         view.user_dataset = DataSet(
-            name = f"{view.name}_user_dataset",
-            dataframe = pd.DataFrame(index = analysis_df.index),
-            column_specs = [])
+            name=f"{view.name}_user_dataset",
+            dataframe=pd.DataFrame(index=analysis_df.index),
+            column_specs=[],
+            )
     user_df = view.user_dataset.dataframe
 
-    #Esnure name uniqueness
     taken_names = list(user_df.columns)
     if view.df is not None:
         taken_names += list(view.df.columns)
     name = unique_name(name, taken_names)
 
-    # Create a new pandas series
     data_type = object if quantity_key == "text" else "Float64"
-        
-    series = pd.Series(pd.NA, index = analysis_df.index,dtype =data_type)
-    user_df[name]=series
-
-    # Add the new column specs
+    series = pd.Series(pd.NA, index=analysis_df.index, dtype=data_type)
+    user_df[name] = series
     view.user_dataset.column_specs.append(ColumnSpec(name, quantity_key, unit))
-  
+    return name
+
+
+def build_scatter_series(
+    df: pd.DataFrame,
+    primary_identifier: str | None,
+    secondary_identifier: str | None,
+    ) -> list[ScatterSeriesDefinition]:
+    """Return scatter series definitions for the given identifier columns."""
+    if df is None or df.empty:
+        return []
+
+    primary = (
+        primary_identifier
+        if primary_identifier and primary_identifier != "None"
+        else None
+        )
+    secondary = (
+        secondary_identifier
+        if secondary_identifier and secondary_identifier != "None"
+        else None
+        )
+    if primary is not None and primary not in df.columns:
+        primary = None
+    if secondary is not None and secondary not in df.columns:
+        secondary = None
+
+    if primary is None and secondary is None:
+        return [
+            ScatterSeriesDefinition(
+                "All Data",
+                pd.Series(True, index=df.index),
+                SERIES_COLORS[0],
+                SERIES_SYMBOLS[0],
+                )
+            ]
+
+    primary_values = list(df[primary].unique()) if primary else [None]
+    secondary_values = list(df[secondary].unique()) if secondary else [None]
+    color_count = min(len(SERIES_COLORS), len(primary_values)) if primary else 1
+    symbol_count = min(len(SERIES_SYMBOLS), len(secondary_values)) if secondary else 1
+
+    series_definition: list[ScatterSeriesDefinition] = []
+    for s in range(symbol_count):
+        for c in range(color_count):
+            primary_value = primary_values[c] if primary else None
+            secondary_value = secondary_values[s] if secondary else None
+            primary_mask = (
+                df[primary] == primary_value
+                if primary
+                else pd.Series(True, index=df.index)
+                )
+            secondary_mask = (
+                df[secondary] == secondary_value
+                if secondary
+                else pd.Series(True, index=df.index)
+                )
+            mask = primary_mask & secondary_mask
+            if not mask.any():
+                continue
+            if primary and secondary:
+                name = f"{primary_value}, {secondary_value}"
+            elif primary:
+                name = str(primary_value)
+            else:
+                name = str(secondary_value)
+
+            series_definition.append(
+                ScatterSeriesDefinition(
+                    name,
+                    mask,
+                    SERIES_COLORS[c],
+                    SERIES_SYMBOLS[s],
+                    primary_key=primary,
+                    primary_value=primary_value,
+                    secondary_key=secondary,
+                    secondary_value=secondary_value,
+                    )
+                )
+    return series_definition
+
 
 def build_view_df_and_col_specs_from_column_selection(
-        analysis_df: pd.DataFrame,
-        analysis_specs: list[ColumnSpec],
-        selected_names: list[str],
-        project: ProjectDataManager,
-        ) -> tuple[pd.DataFrame, list[ColumnSpec]]:
-    spec_by_name = {s.name: s for s in analysis_specs}
-    df = analysis_df[selected_names].copy()
-    col_specs = [spec_by_name[name] for name in selected_names]
+    analysis_df: pd.DataFrame,
+    analysis_specs: list[ColumnSpec],
+    analysis_names: list[str],
+    user_df: pd.DataFrame | None,
+    user_specs: list[ColumnSpec] | None,
+    user_names: list[str],
+    project: ProjectDataManager,
+    ) -> tuple[pd.DataFrame, list[ColumnSpec]]:
+    spec_by_name_analysis = {s.name: s for s in analysis_specs}
+    df = analysis_df[analysis_names].copy()
+    col_specs = [spec_by_name_analysis[name] for name in analysis_names]
 
     df, col_specs = insert_excess_pressure_column(df, col_specs, project)
 
-    # Calculate excess pressure
+    if user_df is not None and user_names:
+        user_spec_by_name = {s.name: s for s in user_specs or []}
+        for name in user_names:
+            df[name] = user_df[name]
+            col_specs.append(user_spec_by_name[name])
 
     return df, col_specs
 
 
+def calculate_excess_pressure_column(
+    df: pd.DataFrame,
+    reference_fluid: Fluid | None,
+    ) -> None:
+    """
+    y = mx + c, where   y = pressure of fluid at depth x
+                        m = slope in pressure/length
+                        c = pressure at depth = 0
+
+        to compute c, use fluid.zero_pressure_depth(d_0):
+        0 = m * d_0 + c
+        c = -m.d_0
+
+        y = m(x - d_0)
+    """
+    if CANONICAL_EXCESS_PRESSURE not in df.columns:
+        raise KeyError(
+            f"{CANONICAL_EXCESS_PRESSURE!r} missing from dataframe; "
+            "insert_excess_pressure_column must run first"
+            )
+
+    if reference_fluid is None:
+        df[CANONICAL_EXCESS_PRESSURE] = pd.NA
+        return
+
+    p = df[CANONICAL_FORMATION_PRESSURE]
+    z = df[CANONICAL_VERTICAL_DEPTH]
+    p_ref = reference_fluid.gradient_si * (
+        z - reference_fluid.zero_pressure_depth_si
+        )
+    df[CANONICAL_EXCESS_PRESSURE] = (p - p_ref).where(p.notna() & z.notna())
+
+
 def insert_excess_pressure_column(
-        df: pd.DataFrame,
-        col_specs: list[ColumnSpec],
-        project: ProjectDataManager,
-        ) -> tuple[pd.DataFrame, list[ColumnSpec]]:
+    df: pd.DataFrame,
+    col_specs: list[ColumnSpec],
+    project: ProjectDataManager,
+    ) -> tuple[pd.DataFrame, list[ColumnSpec]]:
     if CANONICAL_EXCESS_PRESSURE in df.columns:
         if len(df.columns) > 2 and df.columns[2] == CANONICAL_EXCESS_PRESSURE:
             return df, col_specs
@@ -115,12 +227,11 @@ def insert_excess_pressure_column(
 
 
 def on_column_unit_change(
-        view: AnalysisView,
-        col: int,
-        header: str,
-        unit: str,
-        ) -> None:
-    # Update the object in the model
+    view: AnalysisView,
+    col: int,
+    header: str,
+    unit: str,
+    ) -> None:
     updated = []
     for spec in view.column_specs:
         if spec.name == header:
@@ -131,125 +242,32 @@ def on_column_unit_change(
 
 
 def refresh_view_object_from_column_tree_selection(
-        view: AnalysisView,
-        analysis: AnalysisObject,
-        project: ProjectDataManager,
-        selected_columns: list[str],
-        ) -> None:
+    view: AnalysisView,
+    analysis: AnalysisObject,
+    project: ProjectDataManager,
+    analysis_columns: list[str],
+    user_columns: list[str],
+    ) -> None:
     units_by_name = {s.name: s.unit for s in view.column_specs}
+
+    if view.user_dataset is None:
+        user_df = None
+        user_specs: list[ColumnSpec] = []
+    else:
+        user_df = view.user_dataset.dataframe
+        user_specs = view.user_dataset.column_specs
+
     new_df, new_col_specs = build_view_df_and_col_specs_from_column_selection(
-        analysis.analysis_dataset.dataframe,
-        analysis.analysis_dataset.column_specs,
-        selected_columns,
-        project,
-    )
+        analysis_df=analysis.analysis_dataset.dataframe,
+        analysis_specs=analysis.analysis_dataset.column_specs,
+        analysis_names=analysis_columns,
+        user_df=user_df,
+        user_specs=user_specs,
+        user_names=user_columns,
+        project=project,
+        )
     view.df = new_df
     view.column_specs = [
         ColumnSpec(s.name, s.quantity_key, units_by_name.get(s.name, s.unit))
         for s in new_col_specs
-    ]
-
-
-def calculate_excess_pressure_column(
-        df: pd.DataFrame,
-        reference_fluid: Fluid | None,
-        ) -> None:
-    """
-    y = mx + c, where   y = pressure of fluid at depth x
-                        m = slope in pressure/length
-                        c = pressure at depth = 0
-
-        to compute c, use fluid.zero_pressure_depth(d_0):
-        0 = m * d_0 + c
-        c = -m.d_0
-
-        y = m(x - d_0)
-    """
-    if CANONICAL_EXCESS_PRESSURE not in df.columns:
-        raise KeyError(
-            f"{CANONICAL_EXCESS_PRESSURE!r} missing from dataframe; "
-            "insert_excess_pressure_column must run first"
-        )
-
-    if reference_fluid is None:
-        df[CANONICAL_EXCESS_PRESSURE] = pd.NA
-        return
-
-    p = df[CANONICAL_FORMATION_PRESSURE]
-    z = df[CANONICAL_VERTICAL_DEPTH]
-    p_ref = reference_fluid.gradient_si * (
-        z - reference_fluid.zero_pressure_depth_si
-        )
-    df[CANONICAL_EXCESS_PRESSURE] = (p - p_ref).where(p.notna() & z.notna())
-
-
-def build_scatter_series(
-        df: pd.DataFrame,
-        primary_identifier: str | None,
-        secondary_identifier: str | None,
-        ) -> list[tuple[str, pd.Series, str, str]]:
-    """Return [(display_name, boolean_mask, color, symbol, primary_identifier_key, primary_identifier_value, secondary_identifier_key, secondary_identifier_value)]"""
-    if df is None or df.empty:
-        return []
-
-    primary = (primary_identifier
-        if primary_identifier and primary_identifier != "None"
-        else None)
-    secondary = (
-        secondary_identifier
-        if secondary_identifier and secondary_identifier != "None"
-        else None
-    )
-
-    if primary is None and secondary is None:
-        return [
-            ScatterSeriesDefinition
-            ("All Data",
-            pd.Series(True, index=df.index),
-            SERIES_COLORS[0],
-            SERIES_SYMBOLS[0])
         ]
-
-    primary_values = list(df[primary].unique()) if primary else [None]
-    secondary_values = list(df[secondary].unique()) if secondary else [None]
-    color_count = min(len(SERIES_COLORS), len(primary_values)) if primary else 1
-    symbol_count = min(len(SERIES_SYMBOLS), len(secondary_values)) if secondary else 1
-
-    series_defition: list[tuple[str, pd.Series, str, str]] = []
-    for s in range(symbol_count):
-        for c in range(color_count):
-            primary_value = primary_values[c] if primary else None
-            secondary_value = secondary_values[s] if secondary else None
-            primary_mask = (
-                df[primary] == primary_value
-                if primary
-                else pd.Series(True, index=df.index)
-            )
-            secondary_mask = (
-                df[secondary] == secondary_value
-                if secondary
-                else pd.Series(True, index=df.index)
-            )
-            mask = primary_mask & secondary_mask
-            if not mask.any():
-                continue
-            if primary and secondary:
-                name = f"{primary_value}, {secondary_value}"
-            elif primary:
-                name = str(primary_value)
-            else:
-                name = str(secondary_value)
-
-            new_scatter = ScatterSeriesDefinition(
-                    name,
-                    mask,
-                    SERIES_COLORS[c],
-                    SERIES_SYMBOLS[s],
-                    primary_key=primary,
-                    primary_value=primary_value,
-                    secondary_key=secondary,
-                    secondary_value=secondary_value,
-                    )
-
-            series_defition.append(new_scatter)
-    return series_defition
