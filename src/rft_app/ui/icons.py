@@ -1,8 +1,7 @@
 
 import qtawesome as qta
-from PyQt6.QtGui import QIcon
+from PyQt6.QtGui import QFont, QIcon
 from pathlib import Path
-
 
 
 PRIMARY        = "#1f77b4"   # idle
@@ -27,3 +26,15 @@ def load_qss(*names:str)->str:
         path = STYLES_DIR/name
         parts.append(path.read_text(encoding="utf-8"))
     return "\n".join(parts)
+
+def app_letter_font(point_size: int = 10) -> QFont:
+    """QFont styled to sit next to app_icon buttons (bold; colour via stylesheet)."""
+    font = QFont()
+    font.setWeight(QFont.Weight.DemiBold)
+    # font.setBold(True)
+    font.setPointSize(point_size)
+    return font
+
+def app_letter_stylesheet() -> str:
+    """Text colour matching app_icon PRIMARY."""
+    return f"color: {PRIMARY};"

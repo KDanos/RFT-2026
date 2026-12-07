@@ -10,7 +10,7 @@ if TYPE_CHECKING:
 from ui.project_data_loader.project_data_loader_management import check_against_canonical_names
 from ui.analysis_view.analysis_view_data_manager import add_user_column
 from ui.main_window.project_signals import ProjectSignals
-from ui.widgets import DataframeTree
+from ui.widgets import Calculator, DataframeTree
 from ui.widgets.dialog_edit_analysis_dataset import DialogEditViewAnalysisDataSet
 from utilities import make_tree_item_checkable, unique_name
 
@@ -140,6 +140,7 @@ class TabularSidebar(QFrame):
         menu.exec(pos)
 
     def _on_new_user_column_requested(self) -> None:
+        calc = Calculator(self.view_widget)
         name = add_user_column(
             view=self.view,
             name="Zone",

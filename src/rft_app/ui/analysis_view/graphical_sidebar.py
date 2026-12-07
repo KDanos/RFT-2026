@@ -30,12 +30,12 @@ class GraphicalSidebar(QFrame):
     # None
 
     def __init__(
-        self,
+            self,
         parent: QWidget,
         project: ProjectDataManager,
         col_specs: list[ColumnSpec],
         signals: ProjectSignals,
-        ) -> None:
+            ) -> None:
         super().__init__(parent)
 
         # Set project variables
@@ -92,7 +92,7 @@ class GraphicalSidebar(QFrame):
         self.horizontal_layout.addLayout(self.grid_layout)
         self.horizontal_layout.addStretch()
         self.main_layout.addStretch()
-
+        
         self.main_container.setLayout(self.main_layout)
 
         # Reference fluid selection

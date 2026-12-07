@@ -1,3 +1,4 @@
+
 from .analysis_view_widget import AnalysisViewWidget
 from .graphical_frame import GraphicalFrame
 from .graphical_sidebar import GraphicalSidebar
@@ -10,5 +11,5 @@ __all__ = [
     "GraphicalFrame",
     "GraphicalSidebar",
     "TabularSidebar",
-    "insert_excess_pressure_column"
+    "insert_excess_pressure_column",
 ]
