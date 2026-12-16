@@ -1,6 +1,6 @@
 from PyQt6.QtCore import QPoint, Qt, QSignalBlocker, pyqtSignal
 from PyQt6.QtGui import QAction, QIcon
-from PyQt6.QtWidgets import QFrame, QMenu, QMessageBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import QDialog, QFrame, QMenu, QMessageBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
 
 
 from project import AnalysisObject, AnalysisView, ColumnSpec, ProjectDataManager
@@ -8,7 +8,7 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ui.analysis_view import AnalysisViewWidget
 from ui.project_data_loader.project_data_loader_management import check_against_canonical_names
-from ui.analysis_view.analysis_view_data_manager import add_user_column
+from ui.analysis_view.analysis_view_data_manager import add_user_column, equation_to_series
 from ui.main_window.project_signals import ProjectSignals
 from ui.widgets import Calculator, DataframeTree
 from ui.widgets.dialog_edit_analysis_dataset import DialogEditViewAnalysisDataSet
@@ -140,13 +140,41 @@ class TabularSidebar(QFrame):
         menu.exec(pos)
 
     def _on_new_user_column_requested(self) -> None:
-        calc = Calculator(self.view_widget)
+        column_names_analysis = [header for header in self.analysis.analysis_dataset.dataframe.columns]
+        column_names_user = (
+            list(self.view.user_dataset.dataframe.columns)
+            if self.view.user_dataset is not None
+            else []
+            )
+        column_names = column_names_analysis+column_names_user
+        
+        calc = Calculator(
+            parent = self,
+            column_names = column_names,
+            taken_names = column_names, 
+            unit_system= self.project.current_unit_system)
+        if calc.exec()!=QDialog.DialogCode.Accepted:
+            return
+        name = calc.returned_name
+        quantity_key = calc.returned_quantity.key if calc.returned_quantity is not None else None
+        unit = calc.returned_unit
+        equation = calc.returned_equation
+        
+        # Create a pandas series from a string
+        combined_df = self.analysis.analysis_dataset.dataframe
+        if self.view.user_dataset is not None:
+            combined_df = combined_df.join(self.view.user_dataset.dataframe)
+        
+        new_series = equation_to_series(equation, combined_df)
+
         name = add_user_column(
             view=self.view,
-            name="Zone",
-            quantity_key=None,
-            unit=None,
+            name=name,
+            quantity_key=quantity_key,
+            unit=unit,
+            series = new_series,
             )
+        
         self.build_user_data_tree()
 
         with QSignalBlocker(self.user_data_tree):

@@ -16,3 +16,4 @@ QtPy==2.4.3
 six==1.17.0
 tzdata==2026.2
 pyqtgraph==0.13.7
+simpleeval==1.0.8

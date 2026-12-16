@@ -1,6 +1,8 @@
 from dataclasses import dataclass
 
 import pandas as pd
+import re
+from simpleeval import SimpleEval
 
 from model.canonical_names import (CANONICAL_EXCESS_PRESSURE, CANONICAL_FORMATION_PRESSURE,
     CANONICAL_VERTICAL_DEPTH,)
@@ -38,6 +40,7 @@ def add_user_column(
     name: str,
     quantity_key: str | None,
     unit: str | None = None,
+    series: pd.Series| None = None
     ) -> str:
     """Adds the new column to the user dataset and returns the final column name."""
     if view.analysis_object is None or view.analysis_object.analysis_dataset is None:
@@ -57,8 +60,14 @@ def add_user_column(
         taken_names += list(view.df.columns)
     name = unique_name(name, taken_names)
 
-    data_type = object if quantity_key == "text" else "Float64"
-    series = pd.Series(pd.NA, index=analysis_df.index, dtype=data_type)
+    # Gate to ensure a series is added as empty, even if not defined
+    if series is None: 
+        data_type = object if quantity_key == "text" else "Float64"
+        series = pd.Series(pd.NA, index=analysis_df.index, dtype=data_type)
+    else: 
+        series = series.reindex(analysis_df.index)
+    
+    # Add the new series to the user_df
     user_df[name] = series
     view.user_dataset.column_specs.append(ColumnSpec(name, quantity_key, unit))
     return name
@@ -198,6 +207,59 @@ def calculate_excess_pressure_column(
         z - reference_fluid.zero_pressure_depth_si
         )
     df[CANONICAL_EXCESS_PRESSURE] = (p - p_ref).where(p.notna() & z.notna())
+
+
+def equation_to_series(
+    equation:str, 
+    df:pd.DataFrame, 
+    column_names: list [str]|None = None
+    )-> pd.Series:
+    """Evaluate a string to a pandas series"""
+    
+    # Define a default empty series
+    empty = pd.Series(pd.NA, index = df.index, dtype = object)
+
+    # Gate if the equation is completely empty
+    if not equation.strip():
+        return empty
+    
+    # Gate in case no list of existing column names is provided
+    if column_names is None: 
+        column_names = list(df.columns)
+    # Longest first, so that combined (e.g. Pres_Init over Pres) multi-word (e.g. Vertical Depth over Vertical) wins
+    columns_by_length = sorted(column_names, key=len, reverse = True)
+
+    expr = equation
+    names:dict[str, pd.Series] = {}
+    for i, col in enumerate(columns_by_length):
+        if col not in df.columns: 
+            continue
+        # Format the search: escape regex metacharacters in the header so they
+        
+        # match literally (e.g. "P.max" → r"P\.max", not "P" + any char + "max").
+        pattern = re.escape(col)
+        if not re.search(pattern, expr): # look for the column name in the expression
+            continue
+        alias = f"_c{i}"
+        expr = re.sub(pattern, alias, expr)
+        names[alias] = df [col]
+
+    try: 
+        # Safe expression evaluator; names maps aliases like _c0 → real Series.
+        engine = SimpleEval(names = names)
+        result =engine.eval(expr.strip())
+    except Exception:
+        return empty
+
+    # Column math yields a Series; align to df.index in case of gaps.
+    if isinstance(result,pd.Series):
+        series = result.reindex(df.index)
+    else: 
+        # Scalar (e.g. formula was just "5"): broadcast one value to every row.
+        series =  pd.Series(result, index = df.index)
+
+    return series.replace([float("inf"),float("-inf")], pd.NA)
+
 
 
 def insert_excess_pressure_column(
