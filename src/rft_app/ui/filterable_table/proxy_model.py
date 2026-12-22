@@ -1,10 +1,11 @@
 from PyQt6.QtCore import QModelIndex, QObject, QSortFilterProxyModel, pyqtSignal
 from PyQt6.QtWidgets import QCheckBox, QSpinBox
 
-from ui.filterable_table.filter_specs import (
-    FilterSpec, FilterSpecNumber, filter_spec_from_dict, filter_spec_to_dict,
-)
-from units import STANDARD_QUANTITIES, convert_from_normalised_to_user_units, normalise_from_user_units
+from ui.filterable_table.filter_specs import (FilterSpec, FilterSpecNumber, filter_spec_from_dict,
+    filter_spec_to_dict,)
+from ui.filterable_table.pandas_table_model import PandasTableModel
+from units import (STANDARD_QUANTITIES, convert_from_normalised_to_user_units,
+    normalise_from_user_units,)
 from utilities import round_value_to_decimal_points
 
 import pandas as pd
@@ -14,14 +15,6 @@ class ProxyFilterModel(QSortFilterProxyModel):
     filters_changed = pyqtSignal()
 
     # Inherited variables
-
-    # Project
-    # None
-
-    # Module
-    # None
-
-    # Initialisation Methods
     # None
 
     def __init__(self, parent: QObject | None = None) -> None:
@@ -52,10 +45,10 @@ class ProxyFilterModel(QSortFilterProxyModel):
 
     def _to_display_rounded_si(
         self,
-        source_model,
+        source_model: PandasTableModel,
         col: int,
         raw_cell_value,
-        ):
+        ) -> object:
         if raw_cell_value is None or pd.isna(raw_cell_value):
             return raw_cell_value
         col_spec = source_model.column_specs[col]
@@ -65,10 +58,10 @@ class ProxyFilterModel(QSortFilterProxyModel):
         unit = col_spec.unit
         user_value = convert_from_normalised_to_user_units(
             unit, quantity_key, raw_cell_value
-        )
+            )
         rounded = round_value_to_decimal_points(
             user_value, self.decimals_check_box, self.decimal_limit_spin
-        )
+            )
         try:
             rounded_float = float(rounded)
         except (TypeError, ValueError):
@@ -126,15 +119,29 @@ class ProxyFilterModel(QSortFilterProxyModel):
         self.filters_changed.emit()
 
     def restore_filters_from_view(self) -> None:
+        """Rebuild active_filters from view.column_filters (SSOT).
+        Persisted keys are column headers (str). Legacy int keys are still
+        accepted. Resolves each key against the current source df columns so
+        filters follow headers when the view layout changes.
+        """
         self.active_filters.clear()
         if not self.column_filters:
             return
 
         source_model = self.sourceModel()
-        col_count = source_model.df.shape[1] if source_model is not None else 0
-        for col, spec_dict in self.column_filters.items():
-            column_index = int(col)
-            if column_index < 0 or column_index >= col_count:
+        if source_model is None:
+            return
+
+        columns = list(source_model.df.columns)
+        name_to_index = {name: i for i, name in enumerate(columns)}
+
+        for key, spec_dict in self.column_filters.items():
+            if isinstance(key, int):
+                if 0 <= key < len(columns):
+                    self.active_filters[key] = filter_spec_from_dict(spec_dict)
+                continue
+            column_index = name_to_index.get(key)
+            if column_index is None:
                 continue
             self.active_filters[column_index] = filter_spec_from_dict(spec_dict)
 
@@ -147,9 +154,15 @@ class ProxyFilterModel(QSortFilterProxyModel):
         if self.column_filters is None:
             return  # preview: session-only filters
 
-        self.column_filters.clear()
+        source_model = self.sourceModel()
+        if source_model is None:
+            return
 
+        columns = source_model.df.columns
+        self.column_filters.clear()
         self.column_filters.update({
-            col: filter_spec_to_dict(spec)
+            str(columns[col]):filter_spec_to_dict(spec)
             for col, spec in self.active_filters.items()
-        })
+            if 0 <= col <len(columns)
+            })
+

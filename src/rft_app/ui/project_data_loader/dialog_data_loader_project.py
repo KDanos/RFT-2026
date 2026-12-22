@@ -1,26 +1,28 @@
 from datetime import datetime
 from email import message
-from typing import Optional
 import csv
 from io import StringIO
 
 import pandas as pd
 from PyQt6.QtCore import QSignalBlocker, Qt
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import (QApplication, QCheckBox, QComboBox, QDialog, QDialogButtonBox,
-                             QFrame, QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit,
-                             QPushButton, QRadioButton, QSpinBox, QSplitter, QTableWidget,
-                             QTableWidgetItem, QVBoxLayout)
+from PyQt6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBox, QFrame,
+    QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
+    QRadioButton, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout,)
 
 from project import ColumnSpec, DataSetLogEntry, ProjectDataManager
+from units.quantity_combo_box import QuantityComboBox
 from .project_data_loader_management import (create_column_specs, define_column_names,
-                                             populate_data_rows)
+    populate_data_rows,)
 from units.units_combo_box import UnitsComboBox
 from units import STANDARD_QUANTITIES, convert_from_normalised_to_user_units
 from utilities import is_numeric
 
 
 class DataLoaderDialogProject(QDialog):
+    # Inherited variables
+    # None
+
     def __init__(
         self,
         parent=None,
@@ -29,19 +31,19 @@ class DataLoaderDialogProject(QDialog):
         super().__init__(parent)
 
         # Set project variables
-        self.project = project
+        self.project: ProjectDataManager | None = project
 
         # Set module variables
-        self.imported_df: Optional[pd.DataFrame] = None
+        self.imported_df: pd.DataFrame | None = None
         self.imported_column_specs: list[ColumnSpec] = []
         self.imported_name: str = ""
-        self.info_log: list = []
-        self.data_rows: list = []
-        self.rows_to_ignore: list = []
-        self.columns_to_ignore: list = []
-        self._is_syncing_columns:bool = False
-        self._is_syncing_scroll:bool = False
-        self.user_comment:dict[datetime,str] ={None,""} 
+        self.info_log: list[DataSetLogEntry] = []
+        self.data_rows: list[list[str]] = []
+        self.rows_to_ignore: list[int] = []
+        self.columns_to_ignore: list[int] = []
+        self._is_syncing_columns: bool = False
+        self._is_syncing_scroll: bool = False
+        self.user_comment: dict[datetime, str] = {None, ""} 
 
         # Initialisation methods
         self._build_ui()
@@ -56,7 +58,7 @@ class DataLoaderDialogProject(QDialog):
             self.windowFlags()
             | Qt.WindowType.WindowMinimizeButtonHint
             | Qt.WindowType.WindowMaximizeButtonHint
-        )
+            )
 
         #Left: import controls
         self.controls_frame = QFrame()
@@ -177,7 +179,7 @@ class DataLoaderDialogProject(QDialog):
         )
         self.mapping_table.horizontalScrollBar().valueChanged.connect(self._sync_scroller_position)
 
-    def _create_dataframe(self) -> Optional[pd.DataFrame]:
+    def _create_dataframe(self) -> pd.DataFrame | None:
         #Ensure the rows and columns to ignore list is aligned with the preview_table at its current state
         self._select_rows_to_ignore()
         self._select_columns_to_ignore()
@@ -413,10 +415,10 @@ class DataLoaderDialogProject(QDialog):
 
         if not isinstance(units_combo, UnitsComboBox):  # guard in case it is some other kind of widget
             return
-        qkey = quantity_combo.currentData()
+        qkey = quantity_combo.current_quantity_key()
 
         with QSignalBlocker(units_combo):
-            if qkey == "ignore" or qkey not in STANDARD_QUANTITIES:
+            if qkey not in STANDARD_QUANTITIES:
                 units_combo.clear()
                 return
             units_combo.update_units_list(qkey)
@@ -454,7 +456,7 @@ class DataLoaderDialogProject(QDialog):
         self.columns_to_ignore = []
         for c in range(self.mapping_table.columnCount()):
             quantity_combo = self.mapping_table.cellWidget(0, c)
-            if quantity_combo and quantity_combo.currentData() == "ignore":
+            if quantity_combo and quantity_combo.currentText() == "Ignore":
                 self.columns_to_ignore.append(c)
 
     def _select_rows_to_ignore(self) -> None:
@@ -544,18 +546,8 @@ class DataLoaderDialogProject(QDialog):
 
         for c in range(data_column_count):
             mapping_col = c + 1
-            #Select a quantity type
-            quantity_combo = QComboBox()
-
-            # UI-only: skip column on import (not in STANDARD_QUANTITIES)
-            quantity_combo.addItem("Ignore", "ignore")
-
-            other_quantities = sorted(
-                STANDARD_QUANTITIES.values(),
-                key=lambda q: q.label.casefold(),
-            )
-            for q in other_quantities:
-                quantity_combo.addItem(q.label, q.key)
+            quantity_combo = QuantityComboBox()
+            quantity_combo.add_ignore_option()
 
             quantity_combo.currentIndexChanged.connect(
                 lambda _, col=mapping_col: self._refresh_units_for_column(col)
@@ -563,19 +555,19 @@ class DataLoaderDialogProject(QDialog):
 
             # Default quantity to Ignore
             quantity_combo.blockSignals(True)
-            i = quantity_combo.findData("ignore")
+            i = quantity_combo.findText("Ignore")
             if i >= 0:
                 quantity_combo.setCurrentIndex(i)
             quantity_combo.blockSignals(False)
 
             #Select the units associated with the quantity
-            quantity_chosen = quantity_combo.currentData()
+            quantity_chosen = quantity_combo.current_quantity()
             # Guard if the column is selected to be ignored, since the units_combo_box can not populated when quantity combo is set to 'ignore'
-            if quantity_chosen == "ignore" or quantity_chosen not in STANDARD_QUANTITIES:
+            if quantity_chosen is None:
                 units_combo = UnitsComboBox("length", self.project.current_unit_system)
                 units_combo.clear()           
             else:   
-                units_combo = UnitsComboBox(quantity_chosen, self.project.current_unit_system)
+                units_combo = UnitsComboBox(quantity_chosen.key, self.project.current_unit_system)
 
             self.mapping_table.setCellWidget(0, mapping_col, quantity_combo)
             self.mapping_table.setCellWidget(1, mapping_col, units_combo)

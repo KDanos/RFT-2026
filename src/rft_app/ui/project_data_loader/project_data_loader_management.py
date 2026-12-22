@@ -24,7 +24,7 @@ def create_column_specs(
     for idx, mapping_col in enumerate(selected_mapping_columns):
         #Create the column specs, to hold the units
         quantity_combo = mapping_table.cellWidget(0,mapping_col)
-        quantity_key = quantity_combo.currentData() if quantity_combo is not None else None
+        quantity_key = quantity_combo.current_quantity_key() if quantity_combo is not None else None
         if quantity_key not in STANDARD_QUANTITIES:
             raise ValueError(
                 f"Mapping column {mapping_col} has invalid or missing quantity "

@@ -1,11 +1,11 @@
-from PyQt6.QtCore import QSignalBlocker, Qt
-from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout,
-    QLabel, QLineEdit, QMessageBox, QSpinBox, QVBoxLayout, QWidget,)
+from PyQt6.QtCore import QLocale, QSignalBlocker, Qt
+from PyQt6.QtGui import QDoubleValidator, QIcon
+from PyQt6.QtWidgets import ( QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout,
+    QLabel, QLineEdit, QSpinBox, QVBoxLayout, QWidget,)
 
 from project import ProjectDataManager
+from units.quantity_combo_box import QuantityComboBox
 from units.units_combo_box import UnitsComboBox
-from units.units_manager import STANDARD_QUANTITIES
 from units.units_normalisation import convert_from_user_unit_to_user_unit
 from utilities.global_functions import limit_decimals_str
 
@@ -45,11 +45,9 @@ class UnitConversionDialog(QDialog):
 
         # Quantity selection
         self.quantity_label = QLabel("Quantity")
-        self.quantity_combo = QComboBox()
+        self.quantity_combo = QuantityComboBox()
         self.main_layout.addWidget(self.quantity_label, 0, 0)
         self.main_layout.addWidget(self.quantity_combo, 0, 1)
-        for quantity in STANDARD_QUANTITIES.values():
-            self.quantity_combo.addItem(quantity.label, quantity)
 
         # Decimal point
         self.decimals_label = QLabel("Significant Figures:")
@@ -72,6 +70,10 @@ class UnitConversionDialog(QDialog):
         # Input and results widgets
         self.input_value = QLineEdit(self)
         self.input_value.setAlignment(Qt.AlignmentFlag.AlignCenter)
+        # Ensure only numeric and "." inputs
+        validator = QDoubleValidator(self.input_value)
+        validator.setLocale(QLocale.c())
+        self.input_value.setValidator(validator)
         self.main_layout.addWidget(self.input_value, 3, 1)
 
         self.result_value = QLineEdit()
@@ -89,7 +91,6 @@ class UnitConversionDialog(QDialog):
 
     def _connect_signals(self) -> None:
         self.quantity_combo.currentIndexChanged.connect(self._on_quantity_selection_change)
-
         self.from_unit_combo.currentIndexChanged.connect(self._make_conversion)
         self.to_unit_combo.currentIndexChanged.connect(self._make_conversion)
         self.input_value.textChanged.connect(self._make_conversion)
@@ -98,7 +99,7 @@ class UnitConversionDialog(QDialog):
         self.buttonbox.button(QDialogButtonBox.StandardButton.Close).clicked.connect(self.close)
 
     def _create_unit_combo_boxes(self) -> None:
-        quantity_key = self.quantity_combo.currentData().key
+        quantity_key = self.quantity_combo.current_quantity_key()
         self.from_unit_combo = UnitsComboBox(quantity_key, self.project.current_unit_system)
         self.to_unit_combo = UnitsComboBox(quantity_key, self.project.current_unit_system)
         self.main_layout.addWidget(self.from_unit_combo, 3, 0)
@@ -111,27 +112,29 @@ class UnitConversionDialog(QDialog):
 
         decimals = self.decimals_spin.value()
         if not value_input:
+            self.result_value.setText("")
             return
 
-        if float(value_input):
+        try:
             value = float(value_input)
-            result = convert_from_user_unit_to_user_unit(input_unit, output_unit, value)
-            self.result_value.setText(limit_decimals_str(result, decimals))
-        else:
-            QMessageBox.critical(
-                self,
-                "Conversion Error",
-                "A purely numeric value is required to achieve a conversion",
-                )
+        except ValueError:
             self.result_value.setText("")
+            return
+
+        result = convert_from_user_unit_to_user_unit(input_unit, output_unit, value)
+        self.result_value.setText(limit_decimals_str(result, decimals))
 
     def _on_quantity_selection_change(self) -> None:
-        quantity_key = self.quantity_combo.currentData().key
+        quantity_key = self.quantity_combo.current_quantity_key()
         for combo in [self.from_unit_combo, self.to_unit_combo]:
             if combo is None:
                 continue
             with QSignalBlocker(combo):
                 combo.update_units_list(quantity_key)
+
+        # Clear the line edits
+        self.input_value.clear()
+        self.result_value.clear()
 
     #--------Public API--------
     # (none)

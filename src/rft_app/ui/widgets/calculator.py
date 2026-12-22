@@ -1,14 +1,14 @@
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QFont, QIcon
-from PyQt6.QtWidgets import (QComboBox, QCompleter, QDialog, QDialogButtonBox, QFrame, QGridLayout,
+from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QFrame, QGridLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout,
     QWidget,)
 
+from units.quantity_combo_box import QuantityComboBox
 from utilities import unique_name
 from ui.project_data_loader.project_data_loader_management import check_against_canonical_names
 from units.units_manager import FIELD_UNITS, QuantityType, UnitSystem
 from units.units_combo_box import UnitsComboBox
-from units import STANDARD_QUANTITIES
 from ui import app_letter_font, app_letter_stylesheet
 
 
@@ -264,20 +264,23 @@ class Calculator(QDialog):
         self.main_layout.addWidget(self.name_value, 0, 1)
         # Quantity Selection
         self.quantity_label = QLabel("Quantity: ")
-        self.quantity_value_combo = QComboBox()
+        self.quantity_value_combo = QuantityComboBox()
+        self.quantity_value_combo.add_none_option()
+        
         self.main_layout.addWidget(self.quantity_label, 1, 0)
         self.main_layout.addWidget(self.quantity_value_combo, 1, 1)
-        # Create the filtering functionality
-        self.quantity_value_combo.setEditable(True)
-        self.quantity_value_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)  # dont add the typed text to the options
-        self.quantity_value_combo.completer().setCompletionMode(
-            QCompleter.CompletionMode.PopupCompletion
-        )
-        self.quantity_value_combo.completer().setFilterMode(Qt.MatchFlag.MatchContains)
 
-        self.quantity_value_combo.addItem("Dimensionless", None)
-        for quantity in STANDARD_QUANTITIES.values():
-            self.quantity_value_combo.addItem(quantity.label, quantity)
+        # # Create the filtering functionality
+        # self.quantity_value_combo.setEditable(True)
+        # self.quantity_value_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)  # dont add the typed text to the options
+        # self.quantity_value_combo.completer().setCompletionMode(
+        #     QCompleter.CompletionMode.PopupCompletion
+        # )
+        # self.quantity_value_combo.completer().setFilterMode(Qt.MatchFlag.MatchContains)
+
+        # self.quantity_value_combo.addItem("Dimensionless", None)
+        # for quantity in STANDARD_QUANTITIES.values():
+        #     self.quantity_value_combo.addItem(quantity.label, quantity)
         # Units
         self.units_label = QLabel("Units: ")
         self.units_value_combo = UnitsComboBox(
@@ -323,7 +326,7 @@ class Calculator(QDialog):
 
     def _connect_signals(self) -> None:
         self.name_value.textChanged.connect(self._on_name_changed)
-        self.quantity_value_combo.editTextChanged.connect(self._on_quantity_changed)
+        self.quantity_value_combo.currentIndexChanged.connect(self._on_quantity_changed)
         for btn in self.calculator_buttons:
             btn.clicked.connect(self._on_calculator_button_pressed)
         self.columns_search_bar.textChanged.connect(self._on_column_search_changed)
@@ -339,7 +342,7 @@ class Calculator(QDialog):
 
         # Store the variables to be passed out of the calculator
         self.returned_name = name
-        self.returned_quantity = self.quantity_value_combo.currentData()
+        self.returned_quantity = self.quantity_value_combo.current_quantity()
         self.returned_unit = self.units_value_combo.currentText()
         self.returned_equation = self.equation_line_edit.text()
 
@@ -387,7 +390,7 @@ class Calculator(QDialog):
         self.equals_label.setText(f"{name} =")
 
     def _on_quantity_changed(self) -> None:
-        quantity = self.quantity_value_combo.currentData()
+        quantity = self.quantity_value_combo.current_quantity()
         if quantity is not None:
             self.units_value_combo.update_units_list(quantity.key)
         else:

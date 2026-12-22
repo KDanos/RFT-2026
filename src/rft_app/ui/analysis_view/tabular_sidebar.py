@@ -1,7 +1,7 @@
 from PyQt6.QtCore import QPoint, Qt, QSignalBlocker, pyqtSignal
 from PyQt6.QtGui import QAction, QIcon
-from PyQt6.QtWidgets import QDialog, QFrame, QMenu, QMessageBox, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget
-
+from PyQt6.QtWidgets import (QDialog, QFrame, QMenu, QMessageBox, QTreeWidget, QTreeWidgetItem,
+    QVBoxLayout, QWidget,)
 
 from project import AnalysisObject, AnalysisView, ColumnSpec, ProjectDataManager
 from typing import TYPE_CHECKING
@@ -216,22 +216,30 @@ class TabularSidebar(QFrame):
     def _on_user_data_item_context_menu_requested(self, position: QPoint) -> None:
         item = self.user_data_tree.itemAt(position)
         top = getattr(self.user_data_tree, "top_node", None)
-        if item is None or top is None or item.parent() is not top:
+        if item is None or top is None:
+            return
+        if item is not top and item.parent() is not top:
             return
 
-        menu = QMenu()
+        menu = QMenu(self.user_data_tree)
 
         # Define actions
-        actionRename = QAction("Rename", self.user_data_tree)
-        actionDelete = QAction("Delete", self.user_data_tree)
+        actionAdd = QAction("Add Column", self.user_data_tree)
+        actionRename = QAction("Rename Column", self.user_data_tree)
+        actionDelete = QAction("Delete Column", self.user_data_tree)
+        
+        # The "Add"action is available to all tree items
+        menu.addAction(actionAdd)
+        
+        # Add additional actions to the columns items
+        if item.parent() is self.user_data_tree.top_node:
+            menu.addAction(actionRename)
+            menu.addAction(actionDelete)
 
         # Assign slots to the actions
+        actionAdd.triggered.connect(self._on_new_user_column_requested)
         actionRename.triggered.connect(lambda: self._initiate_rename_user_column(item))
         actionDelete.triggered.connect(lambda: self._delete_user_column(item))
-
-        # Add the actions to the menu
-        menu.addAction(actionRename)
-        menu.addAction(actionDelete)
 
         menu.exec(self.user_data_tree.viewport().mapToGlobal(position))
 
@@ -287,6 +295,10 @@ class TabularSidebar(QFrame):
                     unit=spec.unit,
                     )
                 break
+        # Update the filter spec dictionary to the new name
+        filters = self.view.column_filters
+        if old_name in filters:
+            filters[new_name] = filters.pop(old_name)
 
         self.signals.user_dataset_changed.emit()
         self.view_df_changed.emit()
