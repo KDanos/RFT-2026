@@ -12,7 +12,7 @@ from project import AnalysisObject, AnalysisView, ProjectDataManager
 from ui.depth_gradient_chart.line_annot import LineAnnot
 from ui.main_window.project_signals import ProjectSignals
 from units import convert_from_normalised_to_user_units
-from utilities.global_functions import limit_decimals_str
+from common_modules import limit_decimals_str
 
 if TYPE_CHECKING:
     from ui.analysis_view import AnalysisViewWidget

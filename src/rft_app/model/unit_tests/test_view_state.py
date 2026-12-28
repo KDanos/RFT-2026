@@ -8,6 +8,9 @@ from pathlib import Path
 APP_ROOT = Path(__file__).resolve().parents[2]
 if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
+SRC_ROOT = Path(__file__).resolve().parents[3]
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
 
 from model.fluid_model import Fluid, FluidContact  # noqa: E402
 from model.view_state import (  # noqa: E402

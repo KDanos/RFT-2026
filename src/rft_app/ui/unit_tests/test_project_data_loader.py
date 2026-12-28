@@ -1,4 +1,4 @@
-"""Project data loader: mapping helpers, clipboard parse, QuantityComboBox, import."""
+"""Project data loader: mapping, clipboard parse, QuantityComboBox, import."""
 from __future__ import annotations
 
 import sys
@@ -11,20 +11,19 @@ from PyQt6.QtWidgets import QApplication, QCheckBox, QDialog, QMessageBox, QTabl
 APP_ROOT = Path(__file__).resolve().parents[2]
 if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
+SRC_ROOT = Path(__file__).resolve().parents[3]
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
 
+from common_modules import check_against_canonical_names, unique_name  # noqa: E402
+from common_modules.project_data_loader import DataLoaderDialogProject  # noqa: E402
 from model.canonical_names import (  # noqa: E402
     CANONICAL_FORMATION_PRESSURE,
     CANONICAL_VERTICAL_DEPTH,
+    RESERVED_CANONICAL_NAMES,
     USER_IMPORT_SUFFIX,
     )
 from project import ColumnSpec, ProjectDataManager  # noqa: E402
-from ui.project_data_loader.dialog_data_loader_project import DataLoaderDialogProject  # noqa: E402
-from ui.project_data_loader.project_data_loader_management import (  # noqa: E402
-    check_against_canonical_names,
-    create_column_specs,
-    define_column_names,
-    populate_data_rows,
-    )
 from units.quantity_combo_box import QuantityComboBox  # noqa: E402
 from units.units_combo_box import UnitsComboBox  # noqa: E402
 from units.units_manager import STANDARD_QUANTITIES  # noqa: E402
@@ -119,60 +118,66 @@ def _reject_preview(monkeypatch) -> None:
         )
 
 
-#--------Management helpers--------
+#--------Shared naming helpers--------
 
 def test_check_against_canonical_names_suffixes_reserved_headers() -> None:
-    assert check_against_canonical_names("Depth") == "Depth"
-    assert check_against_canonical_names(f"  {CANONICAL_VERTICAL_DEPTH}  ") == (
-        f"{CANONICAL_VERTICAL_DEPTH} ({USER_IMPORT_SUFFIX})"
-    )
-    assert check_against_canonical_names(CANONICAL_FORMATION_PRESSURE) == (
-        f"{CANONICAL_FORMATION_PRESSURE} ({USER_IMPORT_SUFFIX})"
-    )
+    assert check_against_canonical_names(
+        "Depth", RESERVED_CANONICAL_NAMES, USER_IMPORT_SUFFIX
+        ) == "Depth"
+    assert check_against_canonical_names(
+        f"  {CANONICAL_VERTICAL_DEPTH}  ",
+        RESERVED_CANONICAL_NAMES,
+        USER_IMPORT_SUFFIX,
+        ) == f"{CANONICAL_VERTICAL_DEPTH} ({USER_IMPORT_SUFFIX})"
+    assert check_against_canonical_names(
+        CANONICAL_FORMATION_PRESSURE,
+        RESERVED_CANONICAL_NAMES,
+        USER_IMPORT_SUFFIX,
+        ) == f"{CANONICAL_FORMATION_PRESSURE} ({USER_IMPORT_SUFFIX})"
 
 
-def test_define_column_names_defaults_uniques_and_canonical(qapp) -> None:
+def test_unique_name_keeps_free_name_and_suffixes_taken_name() -> None:
+    assert unique_name("Depth", []) == "Depth"
+    assert unique_name("Depth", ["Depth"]) == "Depth_0"
+    assert unique_name("Depth", ["Depth", "Depth_0"]) == "Depth_1"
+
+
+#--------Loader helper methods--------
+
+def test_define_column_names_defaults_uniques_and_canonical(loader) -> None:
     table = QTableWidget(3, 4)
     table.setItem(2, 1, QTableWidgetItem("Depth"))
     table.setItem(2, 2, QTableWidgetItem("Depth"))
     table.setItem(2, 3, QTableWidgetItem(CANONICAL_VERTICAL_DEPTH))
 
-    names = define_column_names([1, 2, 3], table)
+    names = loader.define_column_names([1, 2, 3], table)
 
     assert names[0] == "Depth"
     assert names[1] == "Depth_0"
     assert names[2] == f"{CANONICAL_VERTICAL_DEPTH} ({USER_IMPORT_SUFFIX})"
 
     empty = QTableWidget(3, 2)
-    assert define_column_names([1], empty) == ["col_1"]
+    assert loader.define_column_names([1], empty) == ["col_1"]
 
 
-def test_create_column_specs_reads_quantity_combo_key(qapp, project) -> None:
-    dlg = DataLoaderDialogProject(project=project)
-    try:
-        _paste(dlg, TAB_TABLE)
-        _map_column(dlg, 1, "length", "Depth", "ft")
-        _map_column(dlg, 2, "pressure", "Pressure", "psi")
-        specs = create_column_specs([1, 2], dlg.mapping_table, ["Depth", "Pressure"])
-        assert specs == [
-            ColumnSpec("Depth", "length", "ft"),
-            ColumnSpec("Pressure", "pressure", "psi"),
-            ]
-    finally:
-        dlg.close()
+def test_create_column_specs_reads_quantity_combo_key(loader) -> None:
+    _paste(loader, TAB_TABLE)
+    _map_column(loader, 1, "length", "Depth", "ft")
+    _map_column(loader, 2, "pressure", "Pressure", "psi")
+    specs = loader.create_column_specs([1, 2], loader.mapping_table, ["Depth", "Pressure"])
+    assert specs == [
+        ColumnSpec("Depth", "length", "ft"),
+        ColumnSpec("Pressure", "pressure", "psi"),
+        ]
 
 
-def test_create_column_specs_rejects_ignore(qapp, project) -> None:
-    dlg = DataLoaderDialogProject(project=project)
-    try:
-        _paste(dlg, TAB_TABLE)
-        with pytest.raises(ValueError, match="invalid or missing quantity"):
-            create_column_specs([1], dlg.mapping_table, ["Depth"])
-    finally:
-        dlg.close()
+def test_create_column_specs_rejects_ignore(loader) -> None:
+    _paste(loader, TAB_TABLE)
+    with pytest.raises(ValueError, match="invalid or missing quantity"):
+        loader.create_column_specs([1], loader.mapping_table, ["Depth"])
 
 
-def test_populate_data_rows_normalises_skips_and_logs() -> None:
+def test_populate_data_rows_normalises_skips_and_logs(loader) -> None:
     specs = [
         ColumnSpec("Depth", "length", "ft"),
         ColumnSpec("Pressure", "pressure", "psi"),
@@ -183,7 +188,7 @@ def test_populate_data_rows_normalises_skips_and_logs() -> None:
         ["skip", "skip", "skip"],
         ["bad", "", "world"],
         ]
-    rows, log = populate_data_rows(rows_in, {1}, [1, 2, 3], specs)
+    rows, log = loader.populate_data_rows(rows_in, {1}, [1, 2, 3], specs)
 
     assert len(rows) == 2
     assert rows[0][0] == pytest.approx(FIELD_LENGTH_M)
@@ -235,7 +240,6 @@ def test_changing_quantity_fills_project_default_units(loader, project) -> None:
 
 def test_parse_tab_clipboard_pads_ragged_rows_and_rebuilds_mapping(loader) -> None:
     _paste(loader, "A,B\n1\n2,3,4\n")
-    # Sniffer may keep comma; either way columns follow the widest row after pad.
     assert loader.data_rows
     width = len(loader.data_rows[0])
     assert all(len(row) == width for row in loader.data_rows)
@@ -340,7 +344,6 @@ def test_ignored_column_and_row_are_excluded(loader, monkeypatch) -> None:
     _paste(loader, TAB_TABLE)
     _map_column(loader, 1, "length", "Depth", "ft")
     _map_column(loader, 2, "pressure", "Pressure", "psi")
-    # col 3 stays Ignore
     loader.preview_table.item(1, 0).setCheckState(Qt.CheckState.Checked)
 
     df = loader._create_dataframe()

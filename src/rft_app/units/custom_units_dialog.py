@@ -1,17 +1,19 @@
 from PyQt6.QtCore import QObject, Qt
-from PyQt6.QtWidgets import  (QDialog, QDialogButtonBox, QFrame,  QGridLayout, QLineEdit, QComboBox, 
-                            QLabel, QPushButton, QHBoxLayout, QMessageBox, QVBoxLayout, QScrollArea,
-                            QSizePolicy)
+from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFrame, QGridLayout, QHBoxLayout,
+    QLabel, QLineEdit, QMessageBox, QPushButton, QScrollArea, QSizePolicy, QVBoxLayout,)
 
 from project import ProjectDataManager
 from units.units_manager import BUILT_IN_UNIT_SYSTEMS, UnitSystem
 from .units_combo_box import UnitsComboBox
 from units import STANDARD_QUANTITIES
-from utilities import clear_layout_items, unique_name
+from common_modules import unique_name
+from utilities_old import clear_layout_items
 from ui import app_icon
 
 
 class CustomUnitsDialog(QDialog):
+    # Inherited variables
+    # None
 
     def __init__(self, parent=None) -> None:
         super().__init__(parent)

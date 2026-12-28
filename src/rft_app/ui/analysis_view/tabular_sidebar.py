@@ -7,13 +7,13 @@ from project import AnalysisObject, AnalysisView, ColumnSpec, ProjectDataManager
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ui.analysis_view import AnalysisViewWidget
-from ui.project_data_loader.project_data_loader_management import check_against_canonical_names
+from common_modules import check_against_canonical_names, unique_name
+from model.canonical_names import RESERVED_CANONICAL_NAMES, USER_IMPORT_SUFFIX
 from ui.analysis_view.analysis_view_data_manager import add_user_column, equation_to_series
 from ui.main_window.project_signals import ProjectSignals
 from ui.widgets import Calculator, DataframeTree
 from ui.widgets.dialog_edit_analysis_dataset import DialogEditViewAnalysisDataSet
-from utilities import make_tree_item_checkable, unique_name
-
+from utilities_old import make_tree_item_checkable
 
 class TabularSidebar(QFrame):
     view_df_changed = pyqtSignal()
@@ -274,7 +274,7 @@ class TabularSidebar(QFrame):
         df = self.view.user_dataset.dataframe
         specs = self.view.user_dataset.column_specs
         # Ensure name uniqueness
-        new_name = check_against_canonical_names(new_name)
+        new_name = check_against_canonical_names(new_name, RESERVED_CANONICAL_NAMES, USER_IMPORT_SUFFIX)
         taken_analysis = list(self.view.analysis_object.analysis_dataset.dataframe.columns)
         taken_user = [name for name in df.columns if name != old_name]
         new_name = unique_name(new_name, taken_analysis + taken_user)

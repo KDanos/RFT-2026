@@ -41,11 +41,25 @@ class DevReloadMixin:
     Delete this class (and drop it from the main window bases) before production.
     """
 
-    def __init__(self, *args, **kwargs):
+    # Inherited variables
+    # None
+
+    def __init__(self, *args, **kwargs) -> None:
         super().__init__(*args, **kwargs)
+
+        # Set project variables
+
+        # Set module variables
         self._keys_down: set[int] = set()
 
-    def keyPressEvent(self, event: QKeyEvent):
+        # Initialisation methods
+
+    #--------Private UI--------
+    # (none)
+
+    #--------Public API--------
+
+    def keyPressEvent(self, event: QKeyEvent) -> None:
         """Dev-only: record pressed keys; A+F together reloads the app."""
         if event.isAutoRepeat():
             return
@@ -55,7 +69,7 @@ class DevReloadMixin:
             return
         super().keyPressEvent(event)
 
-    def keyReleaseEvent(self, event: QKeyEvent):
+    def keyReleaseEvent(self, event: QKeyEvent) -> None:
         """Dev-only: clear released keys from the A+F chord tracker."""
         if event.isAutoRepeat():
             return

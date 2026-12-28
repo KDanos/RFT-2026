@@ -7,12 +7,13 @@ from PyQt6.QtWidgets import (QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QM
     QMessageBox, QSizePolicy, QSplitter, QTabWidget, QToolBar, QVBoxLayout, QWidget,)
 
 from project import AnalysisObject, AnalysisView, ProjectDataManager, load_project, save_project
+from ui.sample_data_loader import SampleDataLoader
 from ui import app_icon, load_qss, open_project_dialog, save_project_as
 from ui.analysis_view import AnalysisViewWidget, insert_excess_pressure_column
 from ui.main_window.analysis_workspace import AnalysisWorkspace
 from ui.main_window.project_signals import ProjectSignals
 from ui.main_window.sidebar import ProjectSidebar
-from ui.project_data_loader import DataLoaderDialogProject
+from common_modules.project_data_loader import DataLoaderDialogProject
 from ui.widgets import DataLoaderDialogAnalysis, NewViewDialog
 from units.custom_units_dialog import CustomUnitsDialog
 from units.unit_conversion_dialog import UnitConversionDialog
@@ -101,15 +102,17 @@ class MainWindowKD(QMainWindow):
         self.actionExitApplication.setIcon(app_icon("mdi.exit-to-app"))
 
         # Data actions
-        self.actionLoadData = QAction("Load Data", self)
-        self.actionLoadData.setIcon(app_icon("ph.upload-simple-fill"))
+        self.actionLoadPressureData = QAction("Load Pressure Data", self)
+        self.actionLoadPressureData.setIcon(app_icon("ph.upload-simple-fill"))
+        self.actionLoadSampleData = QAction("Load Sample Data", self)
+        self.actionLoadSampleData.setIcon(app_icon("mdi.flask-empty-plus-outline"))
 
         #Analysis actions
         self.actionNewAnalysis = QAction("Start a new analysis", self)
         self.actionNewAnalysis.setIcon(app_icon("mdi6.chart-scatter-plot"))
 
         # Settings actions (kept original spelling for API compatibility)
-        self.actionChangeProjecUnits = QAction("Change Project Units", self)
+        self.actionChangeProjectUnits = QAction("Change Project Units", self)
 
         # Help actions
         self.actionAbout = QAction("About", self)
@@ -164,9 +167,10 @@ class MainWindowKD(QMainWindow):
             self.actionOpenProject,
             self.actionSaveProject,
             self.actionSaveAs,
-            self.actionLoadData,
+            self.actionLoadPressureData,
+            self.actionLoadSampleData,
             self.actionNewAnalysis,
-            self.actionChangeProjecUnits,
+            self.actionChangeProjectUnits,
             self.actionAbout,
             self.actionContact_Us,
             ):
@@ -249,10 +253,12 @@ class MainWindowKD(QMainWindow):
 
     def _connect_signals(self) -> None:
         #Actions
-        self.actionLoadData.triggered.connect(self._import_new_data)
-        self.actionSaveAs.triggered.connect(self._save_project_as)
-        self.actionSaveProject.triggered.connect(self._save_project)
         self.actionOpenProject.triggered.connect(self._open_project)
+        self.actionSaveProject.triggered.connect(self._save_project)
+        self.actionSaveAs.triggered.connect(self._save_project_as)
+        self.actionLoadPressureData.triggered.connect(self._import_pressure_data)
+        self.actionLoadSampleData.triggered.connect(self._import_sample_data)
+       
         self.actionCloseProject.triggered.connect(self._close_project)
         self.actionExitApplication.triggered.connect(self._exit_application)
         self.actionNewAnalysis.triggered.connect(self._start_new_analysis)
@@ -264,19 +270,19 @@ class MainWindowKD(QMainWindow):
         # Analyses tree
         self.project_sidebar.all_analyses_tree.analysis_renamed.connect(
             self.analysis_workspace.refresh_tabs_from_project
-        )
+            )
         self.project_sidebar.all_analyses_tree.analysis_deleted.connect(
             self.analysis_workspace.refresh_tabs_from_project
-        )
+            )
         self.project_sidebar.all_analyses_tree.analysis_visibility_changed.connect(
             self.analysis_workspace.refresh_tabs_from_project
-        )
+            )
         self.project_sidebar.all_analyses_tree.analysis_visibility_changed.connect(
             self.project_sidebar.all_analyses_tree.refresh_self
-        )
+            )
         self.project_sidebar.all_analyses_tree.new_view_requested.connect(
             lambda analysis: self._create_new_analysis_view(analysis)
-        )
+            )
         
         # Project Signals
         self.signals.fluids_changed.connect(self.on_fluids_changed)
@@ -324,7 +330,7 @@ class MainWindowKD(QMainWindow):
             return
         self.close()
 
-    def _import_new_data(self) -> None:
+    def _import_pressure_data(self) -> None:
         dlg = DataLoaderDialogProject(parent=self, project=self.project)
         if dlg.exec() == QDialog.DialogCode.Accepted and dlg.imported_df is not None:
             df = dlg.imported_df
@@ -336,11 +342,14 @@ class MainWindowKD(QMainWindow):
                 dlg.imported_name,
                 info_log=dlg.info_log,
                 user_comment=(datetime.now(), dlg.user_comment)
-            )
+                )   
 
             #Raise a "need to save flag" prior to exiting the project
             self.project.mark_modified()
             self.project_sidebar.refresh_all_loaded_datasets_tree()
+
+    def _import_sample_data(self) -> None:
+        dlg = SampleDataLoader(self)
 
     def _load_default_project_on_startup(self, project_name: str) -> None:
         default_path = Path(__file__).resolve().parent.parent.parent / f"{project_name}.rftproj"

@@ -8,7 +8,8 @@ from model.fluid_model import Fluid
 from ui.analysis_view.fluid_actions import confirm_delete_fluid
 from ui.main_window.project_signals import ProjectSignals
 from units import convert_from_normalised_to_user_units
-from utilities import show_dataframe_table_dialog, unique_name
+from common_modules import unique_name
+from utilities_old import show_dataframe_table_dialog
 
 import copy
 

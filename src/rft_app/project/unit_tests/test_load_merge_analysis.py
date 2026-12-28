@@ -13,14 +13,20 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import pytest
+from PyQt6.QtWidgets import QApplication
 
 APP_ROOT = Path(__file__).resolve().parents[2]
 if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
+SRC_ROOT = Path(__file__).resolve().parents[3]
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
 
 from model.canonical_names import (  # noqa: E402
     CANONICAL_FORMATION_PRESSURE,
     CANONICAL_VERTICAL_DEPTH,
+    RESERVED_CANONICAL_NAMES,
+    USER_IMPORT_SUFFIX,
     )
 from model.data_models import (  # noqa: E402
     AnalysisObject,
@@ -31,13 +37,10 @@ from model.data_models import (  # noqa: E402
 from project.manager import ProjectDataManager  # noqa: E402
 from project.persistence import save_project  # noqa: E402
 from ui.analysis_view import insert_excess_pressure_column  # noqa: E402
-from ui.project_data_loader.project_data_loader_management import (  # noqa: E402
-    check_against_canonical_names,
-    populate_data_rows,
-    )
+from common_modules import check_against_canonical_names, unique_name  # noqa: E402
+from common_modules.project_data_loader import DataLoaderDialogProject  # noqa: E402
 from units.units_manager import FIELD_UNITS, UnitSystem  # noqa: E402
 from units.units_normalisation import identify_si_storage_unit  # noqa: E402
-from utilities import unique_name  # noqa: E402
 
 FIXTURES = Path(__file__).resolve().parent / "fixtures"
 
@@ -194,19 +197,33 @@ def load_via_project_data_loader(
     column_names: list[str] = []
     for _, name_, _, _ in kept:
         column_names.append(
-            unique_name(check_against_canonical_names(name_), column_names)
+            unique_name(
+                check_against_canonical_names(
+                    name_,
+                    RESERVED_CANONICAL_NAMES,
+                    USER_IMPORT_SUFFIX,
+                    ),
+                column_names,
+                )
         )
 
     imported_specs = [
         ColumnSpec(col_name, qty, unit)
         for (_, _, qty, unit), col_name in zip(kept, column_names)
     ]
-    rows, info_log = populate_data_rows(
-        data_rows,
-        set(),
-        selected_mapping_columns,
-        imported_specs,
-    )
+    app = QApplication.instance()
+    if app is None:
+        app = QApplication([])
+    dlg = DataLoaderDialogProject(project=project)
+    try:
+        rows, info_log = dlg.populate_data_rows(
+            data_rows,
+            set(),
+            selected_mapping_columns,
+            imported_specs,
+        )
+    finally:
+        dlg.close()
     df = pd.DataFrame(rows, columns=column_names).dropna(how="all").reset_index(drop=True)
 
     stored_specs = [

@@ -7,10 +7,13 @@ from project import ProjectDataManager
 from units.quantity_combo_box import QuantityComboBox
 from units.units_combo_box import UnitsComboBox
 from units.units_normalisation import convert_from_user_unit_to_user_unit
-from utilities.global_functions import limit_decimals_str
+from common_modules import limit_decimals_str
 
 
 class UnitConversionDialog(QDialog):
+    # Inherited variables
+    # None
+
     def __init__(self, parent: QWidget | None = None) -> None:
         super().__init__(parent)
 

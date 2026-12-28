@@ -1,11 +1,13 @@
 from PyQt6.QtCore import QSignalBlocker
 from PyQt6.QtGui import QIcon
-from PyQt6.QtWidgets import QComboBox, QDialog, QDialogButtonBox, QFrame, QGridLayout, QHBoxLayout, QLabel, QLineEdit,  QPushButton, QVBoxLayout, QWidget
+from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFrame, QGridLayout, QHBoxLayout,
+    QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,)
 import pandas as pd
 import numpy as np
-from project import  ColumnSpec, DataSet, ProjectDataManager
+from project import ColumnSpec, DataSet, ProjectDataManager
 from units import STANDARD_QUANTITIES, get_project_default_units
-from utilities import show_dataframe_table_dialog, unique_name
+from common_modules import unique_name
+from utilities_old import show_dataframe_table_dialog
 
 
 class MergeDatasetsDialog(QDialog):
@@ -16,7 +18,10 @@ class MergeDatasetsDialog(QDialog):
     COL_FIRST_MERGE = 4
     FIRST_DATA_ROW = 3
     HEADER_LINE_ROW = FIRST_DATA_ROW - 1
-    
+
+    # Inherited variables
+    # None
+
     def __init__(
         self,
         parent: QWidget | None = None,
@@ -25,14 +30,14 @@ class MergeDatasetsDialog(QDialog):
         super().__init__(parent)
 
         # Set project variables
-        self.parent = parent
-        self.project = project if project is not None else ProjectDataManager()
+        self.parent: QWidget | None = parent
+        self.project: ProjectDataManager = project if project is not None else ProjectDataManager()
 
         # Set module variables
-        self.merging_sets = []
-        self.prefered_sets = []
-        self.row_quantity_keys = []
-        self.row_headers = []
+        self.merging_sets: list[DataSet] = []
+        self.prefered_sets: list[DataSet | None] = []
+        self.row_quantity_keys: list[str] = []
+        self.row_headers: list[str] = []
 
         # Initialisation methods
         self._build_ui()
@@ -143,22 +148,6 @@ class MergeDatasetsDialog(QDialog):
         self.button_box.rejected.connect(self.reject)
         self.preview_button.clicked.connect(self._preview_merged_dataset)
     
-    def _create_new_dataset(self)->DataSet:
-        new_df = self._create_combined_dataframe()
-        new_specs = []
-        for i,header in enumerate(new_df.columns):
-            quantity_key = self.row_quantity_keys[i]
-            unit = get_project_default_units(self.project, quantity_key)
-            new_spec = ColumnSpec(header,self.row_quantity_keys[i],unit)
-            new_specs.append(new_spec)
-        
-        # Extract name
-        name = self.name_line_edit.text().strip() or "Merged Dataset"
-        list_of_names = [ds.name for ds in self.project.all_datasets]
-        name = unique_name(name, list_of_names)
-
-        return DataSet(name, new_df, new_specs)
-
     def _create_combined_dataframe(self) -> pd.DataFrame:
         mapping_dict = self._build_mapping_dict()
         base_ds = self.base_set_combo.currentData()
@@ -235,8 +224,24 @@ class MergeDatasetsDialog(QDialog):
             line_edit.setFrame(False)
             line_edit.setToolTip(self.row_headers[i])
             line_edit.editingFinished.connect(lambda idx= i, line_edit= line_edit: self._update_headers_list(idx,line_edit.text()))                  
+
+    def _create_new_dataset(self)->DataSet:
+        new_df = self._create_combined_dataframe()
+        new_specs = []
+        for i,header in enumerate(new_df.columns):
+            quantity_key = self.row_quantity_keys[i]
+            unit = get_project_default_units(self.project, quantity_key)
+            new_spec = ColumnSpec(header,self.row_quantity_keys[i],unit)
+            new_specs.append(new_spec)
+        
+        # Extract name
+        name = self.name_line_edit.text().strip() or "Merged Dataset"
+        list_of_names = [ds.name for ds in self.project.all_datasets]
+        name = unique_name(name, list_of_names)
+
+        return DataSet(name, new_df, new_specs)
          
-    def _draw_lines(self):
+    def _draw_lines(self) -> None:
         
         rows = self.main_layout.rowCount()
 
@@ -286,18 +291,12 @@ class MergeDatasetsDialog(QDialog):
         for line in all_lines:
             line.add_to(self.main_layout)
         
-    def _on_accept(self):
+    def _on_accept(self) -> None:
         new_ds = self._create_new_dataset()
         self.project.merged_datasets.append(new_ds)
         self.project.mark_modified()
         self.accept()
 
-    def _preview_merged_dataset(self) -> None:
-        new_ds = self._create_new_dataset()
-        new_df= new_ds.dataframe
-        new_specs = new_ds.column_specs
-        show_dataframe_table_dialog(new_df,new_specs, "Merged Preview", self, self.project)
-               
     def _populate_base_dataset_column_options(self)->None:
 
         #Clear any existing labels
@@ -515,6 +514,12 @@ class MergeDatasetsDialog(QDialog):
         
         self._update_rows_quantity_list(col_idx)
 
+    def _preview_merged_dataset(self) -> None:
+        new_ds = self._create_new_dataset()
+        new_df= new_ds.dataframe
+        new_specs = new_ds.column_specs
+        show_dataframe_table_dialog(new_df,new_specs, "Merged Preview", self, self.project)
+
     def _update_headers_list(self, idx:int, text:str)-> None:
         
         sender = self.sender()
@@ -664,22 +669,74 @@ class MergeDatasetsDialog(QDialog):
     #--------Public API--------
 
 class HorizontalSeparator(QFrame):
-    def __init__(self,row:int, col:int, span:int=1, parent = None)->None:
+    # Inherited variables
+    # None
+
+    def __init__(
+        self,
+        row: int,
+        col: int,
+        span: int = 1,
+        parent=None,
+        ) -> None:
         super().__init__(parent)
-        self.row = row
-        self.col = col
-        self.span = span
+
+        # Set project variables
+
+        # Set module variables
+        self.row: int = row
+        self.col: int = col
+        self.span: int = span
+
+        # Initialisation methods
         self.setFrameShape(QFrame.Shape.HLine)
         self.setFrameShadow(QFrame.Shadow.Sunken)
         self.setProperty("separator", True)
-    
-    def add_to(self,layout:QGridLayout)->None:
-        layout.addWidget(self, self.row, self.col, 1,self.span)
+
+    #--------Private UI--------
+    # (none)
+
+    #--------Public API--------
+
+    def add_to(self, layout: QGridLayout) -> None:
+        layout.addWidget(self, self.row, self.col, 1, self.span)
+
 
 class VerticalSeparator(HorizontalSeparator):
-    def __init__(self, row: int, col: int, span: int = 1, parent=None)->None:
+    # Inherited variables (declared here for readability / typing; set by bases)
+
+    # Project
+    # None
+
+    # Module
+    # HorizontalSeparator
+    row: int
+    col: int
+    span: int
+
+    # Initialisation Methods
+    # None
+
+    def __init__(
+        self,
+        row: int,
+        col: int,
+        span: int = 1,
+        parent=None,
+        ) -> None:
         super().__init__(row, col, span, parent)
+
+        # Set project variables
+
+        # Set module variables
+
+        # Initialisation methods
         self.setFrameShape(QFrame.Shape.VLine)
 
-    def add_to(self,layout:QGridLayout)->None:
-        layout.addWidget(self, self.row, self.col, self.span,1)
+    #--------Private UI--------
+    # (none)
+
+    #--------Public API--------
+
+    def add_to(self, layout: QGridLayout) -> None:
+        layout.addWidget(self, self.row, self.col, self.span, 1)

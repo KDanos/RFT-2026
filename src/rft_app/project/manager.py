@@ -4,7 +4,7 @@ from datetime import datetime
 import pandas as pd
 from units.units_manager import BUILT_IN_UNIT_SYSTEMS, UnitSystem
 from model.data_models import AnalysisObject, ColumnSpec, DataSet, DataSetLogEntry
-from utilities import unique_name
+from common_modules import unique_name
 
 
 
@@ -16,27 +16,37 @@ class ProjectDataManager:
     back out by name.
     """
 
+    # Inherited variables
+    # None
+
     def __init__(self) -> None:
-        self.loaded_datasets :list[DataSet]=[]
-        self.merged_datasets:list[DataSet]=[]
-        self.user_unit_systems:list[UnitSystem] = []
-        self.current_unit_system: UnitSystem = BUILT_IN_UNIT_SYSTEMS[2] #default to Field
-        self.analyses: list[AnalysisObject]= []
-        self._is_modified: bool =False
-        
-    @property
-    def available_unit_systems(self)-> tuple[UnitSystem,...]:
-        "Built-ins + user defined. Used to populate the project units combo"
-        return BUILT_IN_UNIT_SYSTEMS + tuple(self.user_unit_systems)
+        super().__init__()
+
+        # Set project variables
+
+        # Set module variables
+        self.loaded_datasets: list[DataSet] = []
+        self.merged_datasets: list[DataSet] = []
+        self.user_unit_systems: list[UnitSystem] = []
+        self.current_unit_system: UnitSystem = BUILT_IN_UNIT_SYSTEMS[2]  # default to Field
+        self.analyses: list[AnalysisObject] = []
+        self._is_modified: bool = False
+
+        # Initialisation methods
+
+    #--------Private UI--------
+    # (none)
+
+    #--------Public API--------
 
     def add_loaded_dataset(
         self,
         df: pd.DataFrame,
         column_specs: list[ColumnSpec],
-        name:str,
-        info_log:list[DataSetLogEntry],
-        user_comment: tuple[datetime, str] | None
-                        ) -> str:
+        name: str,
+        info_log: list[DataSetLogEntry],
+        user_comment: tuple[datetime, str] | None,
+        ) -> str:
         """Store a DataFrame and its column specs under a unique key.
 
         Rules:
@@ -61,23 +71,28 @@ class ProjectDataManager:
         self.loaded_datasets.append (loaded_dataset)
         return chosen
 
-    def get_dataset_by_name(self, name:str) -> DataSet:
+    @property
+    def all_datasets(self) -> list[DataSet]:
+        return self.loaded_datasets+self.merged_datasets
+
+    @property
+    def available_unit_systems(self) -> tuple[UnitSystem, ...]:
+        "Built-ins + user defined. Used to populate the project units combo"
+        return BUILT_IN_UNIT_SYSTEMS + tuple(self.user_unit_systems)
+
+    def get_dataset_by_name(self, name: str) -> DataSet:
         for dataset in self.all_datasets:
         # for dataset in self.loaded_datasets:
             if dataset.name == name:
                 return dataset
         raise KeyError (name)
 
-    def mark_modified(self)->None:
-        self._is_modified = True
-    
-    def mark_clean(self)->None:
-        self._is_modified = False
-
     @property
-    def is_modified(self)->bool:
+    def is_modified(self) -> bool:
         return self._is_modified
 
-    @property
-    def all_datasets(self)->list[DataSet]:
-        return self.loaded_datasets+self.merged_datasets
+    def mark_clean(self) -> None:
+        self._is_modified = False
+
+    def mark_modified(self) -> None:
+        self._is_modified = True

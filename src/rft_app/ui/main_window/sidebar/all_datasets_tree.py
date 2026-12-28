@@ -4,7 +4,7 @@ from PyQt6.QtWidgets import QDialog, QMessageBox, QMenu, QTreeWidget, QTreeWidge
 
 from project import DataSet, ProjectDataManager
 from ui.main_window.sidebar.merge_datasets_dialog import MergeDatasetsDialog
-from utilities import show_dataframe_table_dialog, show_import_log_or_user_comments_table
+from utilities_old import show_dataframe_table_dialog, show_import_log_or_user_comments_table
 
 
 class AllDataSetsTree(QTreeWidget):
@@ -12,21 +12,25 @@ class AllDataSetsTree(QTreeWidget):
     dataset_deleted = pyqtSignal(str)  # deleted name only
     merged_dataset_created = pyqtSignal()
 
+    # Inherited variables
+    # None
+
     def __init__(
         self,
-        dataset_list:list[DataSet],
+        dataset_list: list[DataSet],
         parent: QWidget | None = None,
         project: ProjectDataManager | None = None,
-        label:str= "Dataset"
-        
+        label: str = "Dataset",
         ) -> None:
         super().__init__(parent)
 
         # Set project variables
-        self.parent = parent
-        self.project = project
-        self.dataset_list= dataset_list
-        self.label= label
+        self.parent: QWidget | None = parent
+        self.project: ProjectDataManager | None = project
+        self.dataset_list: list[DataSet] = dataset_list
+        self.label: str = label
+
+        # Set module variables
 
         # Initialisation methods
         self.setHeaderLabel(self.label)

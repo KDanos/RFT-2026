@@ -5,8 +5,9 @@ from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QFrame, QGridLayout,
     QWidget,)
 
 from units.quantity_combo_box import QuantityComboBox
-from utilities import unique_name
-from ui.project_data_loader.project_data_loader_management import check_against_canonical_names
+from common_modules import check_against_canonical_names, unique_name
+from model.canonical_names import RESERVED_CANONICAL_NAMES, USER_IMPORT_SUFFIX
+
 from units.units_manager import FIELD_UNITS, QuantityType, UnitSystem
 from units.units_combo_box import UnitsComboBox
 from ui import app_letter_font, app_letter_stylesheet
@@ -270,17 +271,6 @@ class Calculator(QDialog):
         self.main_layout.addWidget(self.quantity_label, 1, 0)
         self.main_layout.addWidget(self.quantity_value_combo, 1, 1)
 
-        # # Create the filtering functionality
-        # self.quantity_value_combo.setEditable(True)
-        # self.quantity_value_combo.setInsertPolicy(QComboBox.InsertPolicy.NoInsert)  # dont add the typed text to the options
-        # self.quantity_value_combo.completer().setCompletionMode(
-        #     QCompleter.CompletionMode.PopupCompletion
-        # )
-        # self.quantity_value_combo.completer().setFilterMode(Qt.MatchFlag.MatchContains)
-
-        # self.quantity_value_combo.addItem("Dimensionless", None)
-        # for quantity in STANDARD_QUANTITIES.values():
-        #     self.quantity_value_combo.addItem(quantity.label, quantity)
         # Units
         self.units_label = QLabel("Units: ")
         self.units_value_combo = UnitsComboBox(
@@ -337,7 +327,7 @@ class Calculator(QDialog):
     def _on_accept(self)->None:
         # Name conditioning
         name = self.name_value.text().strip()
-        name = check_against_canonical_names(name)
+        name = check_against_canonical_names(name, RESERVED_CANONICAL_NAMES, USER_IMPORT_SUFFIX)
         name = unique_name(name, self.taken_names)
 
         # Store the variables to be passed out of the calculator
@@ -385,7 +375,7 @@ class Calculator(QDialog):
 
     def _on_name_changed(self) -> None:
         name = self.name_value.text().strip()
-        name = check_against_canonical_names(name)
+        name = check_against_canonical_names(name, RESERVED_CANONICAL_NAMES, USER_IMPORT_SUFFIX)
         name = unique_name(name, self.taken_names)
         self.equals_label.setText(f"{name} =")
 

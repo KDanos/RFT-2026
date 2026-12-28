@@ -9,7 +9,7 @@ from model.canonical_names import (CANONICAL_EXCESS_PRESSURE, CANONICAL_FORMATIO
 from model.fluid_model import Fluid
 from project import AnalysisObject, AnalysisView, ColumnSpec, DataSet, ProjectDataManager
 from units import get_project_default_units
-from utilities.global_functions import unique_name
+from common_modules import unique_name
 
 
 SERIES_COLORS = [

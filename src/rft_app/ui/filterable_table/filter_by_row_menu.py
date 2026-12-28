@@ -1,47 +1,51 @@
 
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QAction, QStandardItem, QStandardItemModel
-from PyQt6.QtWidgets import (QDialog,QFrame,QGridLayout,QHBoxLayout,QLabel,
-    QLineEdit,QMenu,QPushButton,QTreeView,QVBoxLayout,QWidgetAction,)
+from PyQt6.QtWidgets import (QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayout, QLabel,
+    QLineEdit, QMenu, QPushButton, QSpinBox, QTreeView, QVBoxLayout, QWidgetAction,)
 
 import pandas as pd
 
+from model.data_models import ColumnSpec
 from ui import app_icon
 from ui.filterable_table.filter_combos import NumberFilters, TextFilters
 from ui.filterable_table.filter_specs import FilterSpecNumberSpecial, FilterSpecValues
 from ui.filterable_table.filter_window import FilteringWindow
 from ui.filterable_table.proxy_model import ProxyFilterModel
 from units import STANDARD_QUANTITIES, convert_from_normalised_to_user_units
-from utilities import round_value_to_decimal_points
+from utilities_old import round_value_to_decimal_points
 
 
 class FilterByRowMenu(QMenu):
+    # Inherited variables
+    # None
+
     def __init__(
-            self,
-            column_index: int,
-            column_name: str,
-            proxy_model: ProxyFilterModel,
-            ) -> None:
+        self,
+        column_index: int,
+        column_name: str,
+        proxy_model: ProxyFilterModel,
+        ) -> None:
         super().__init__()
 
         # Set project variables
-        self.proxy_model = proxy_model
+        self.proxy_model: ProxyFilterModel = proxy_model
 
         # Set module variables
-        self.column_index = column_index
-        self.column_name = column_name
+        self.column_index: int = column_index
+        self.column_name: str = column_name
 
         pandas_model = self.proxy_model.sourceModel()
-        self.df_si = pandas_model.df
-        self.column_spec = pandas_model.column_specs[self.column_index]
-        self.column_units = self.column_spec.unit
-        self.column_quantity_key = self.column_spec.quantity_key
-        self.column_is_numeric = STANDARD_QUANTITIES[self.column_spec.quantity_key].is_numeric
-        self.decimals_check_box = pandas_model.decimals_check_box
-        self.decimal_limit_spin = pandas_model.decimal_limit_spin
+        self.df_si: pd.DataFrame = pandas_model.df
+        self.column_spec: ColumnSpec = pandas_model.column_specs[self.column_index]
+        self.column_units: str | None = self.column_spec.unit
+        self.column_quantity_key: str = self.column_spec.quantity_key
+        self.column_is_numeric: bool = STANDARD_QUANTITIES[self.column_spec.quantity_key].is_numeric
+        self.decimals_check_box: QCheckBox = pandas_model.decimals_check_box
+        self.decimal_limit_spin: QSpinBox = pandas_model.decimal_limit_spin
 
-        self.tree = None
-        self.tree_model = None
+        self.tree: QTreeView | None = None
+        self.tree_model: QStandardItemModel | None = None
 
         # Initialisation methods
         self._build_ui()

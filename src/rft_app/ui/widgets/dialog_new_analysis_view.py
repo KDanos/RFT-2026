@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, 
 from project import AnalysisObject, AnalysisView, ColumnSpec, ProjectDataManager
 from model import ViewWidgetSidebar
 from ui.analysis_view.analysis_view_data_manager import insert_excess_pressure_column
-from utilities import unique_name
+from common_modules import unique_name
 
 
 class NewViewDialog(QDialog):

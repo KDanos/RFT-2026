@@ -5,21 +5,13 @@ import pandas as pd
 from project import ProjectDataManager
 from model.data_models import ColumnSpec
 from units import STANDARD_QUANTITIES, convert_from_normalised_to_user_units
-from utilities import round_value_to_decimal_points
+from utilities_old import round_value_to_decimal_points
 
 
 class PandasTableModel(QAbstractTableModel):
     """QT table model over a normalised view dataframe (display-only)."""
 
     # Inherited variables
-
-    # Project
-    # None
-
-    # Module
-    # None
-
-    # Initialisation Methods
     # None
 
     def __init__(
@@ -31,12 +23,11 @@ class PandasTableModel(QAbstractTableModel):
         super().__init__(parent)
 
         # Set project variables
-        # (none)
+        self.project: ProjectDataManager | None = None
 
         # Set module variables
         self.df: pd.DataFrame = pd.DataFrame()
         self.column_specs: list[ColumnSpec] = []
-        self.project: ProjectDataManager | None = None
         self.decimals_check_box: QCheckBox = decimals_check_box
         self.decimal_limit_spin: QSpinBox = decimal_limit_spin
 

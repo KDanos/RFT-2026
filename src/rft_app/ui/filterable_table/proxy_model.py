@@ -6,7 +6,7 @@ from ui.filterable_table.filter_specs import (FilterSpec, FilterSpecNumber, filt
 from ui.filterable_table.pandas_table_model import PandasTableModel
 from units import (STANDARD_QUANTITIES, convert_from_normalised_to_user_units,
     normalise_from_user_units,)
-from utilities import round_value_to_decimal_points
+from utilities_old import round_value_to_decimal_points
 
 import pandas as pd
 

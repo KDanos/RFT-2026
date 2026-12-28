@@ -1,0 +1,13 @@
+{
+  // Tells the editor/type checker which folders to search when resolving imports.
+  // Runtime already adds these paths in main.py and the test files; the editor
+  // does not, so shared modules under src/common_modules could not see RFT
+  // packages such as units, model, project, and utilities_old.
+  //
+  // src          -> common_modules
+  // src/rft_app  -> units, model, project, ui, utilities_old
+  "extraPaths": [
+    "src",
+    "src/rft_app"
+  ]
+}

@@ -9,6 +9,9 @@ from PyQt6.QtWidgets import QApplication, QComboBox, QDialog, QLabel, QMessageBo
 
 APP_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(APP_ROOT))
+SRC_ROOT = Path(__file__).resolve().parents[3]
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
 
 from model.data_models import DataSet  # noqa: E402
 from project import ProjectDataManager  # noqa: E402
@@ -188,7 +191,7 @@ def setup_two_merge_columns(
 def rename_merged_header(
     dlg: MergeDatasetsDialog, idx: int, text: str, qapp: QApplication
     ) -> str:
-    from utilities import unique_name
+    from common_modules import unique_name
 
     others = [h for i, h in enumerate(dlg.row_headers) if i != idx]
     header = unique_name(text, others)

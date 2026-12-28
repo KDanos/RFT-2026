@@ -55,7 +55,7 @@ class AnalysisObject:
                 sidebar.ref_fluid = None
 
     def duplicate_fluid(self, fluid: Fluid, depth_shift: float) -> Fluid:
-        from utilities import unique_name
+        from common_modules import unique_name
         new_name = unique_name(
             fluid.name,
             [f.name for f in self.fluids],
@@ -79,7 +79,7 @@ class AnalysisObject:
         return any(view.is_visible for view in self.analysis_views)
 
     def rename_fluid(self, fluid: Fluid, new_name: str) -> None:
-        from utilities import unique_name
+        from common_modules import unique_name
         checked_name = unique_name(
             new_name,
             [f.name for f in self.fluids if f is not fluid],

@@ -11,6 +11,9 @@ from PyQt6.QtWidgets import QApplication
 APP_ROOT = Path(__file__).resolve().parents[2]
 if str(APP_ROOT) not in sys.path:
     sys.path.insert(0, str(APP_ROOT))
+SRC_ROOT = Path(__file__).resolve().parents[3]
+if str(SRC_ROOT) not in sys.path:
+    sys.path.insert(0, str(SRC_ROOT))
 
 from project.manager import ProjectDataManager  # noqa: E402
 from units.units_combo_box import UnitsComboBox  # noqa: E402

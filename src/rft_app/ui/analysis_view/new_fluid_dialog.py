@@ -4,17 +4,8 @@ from typing import TYPE_CHECKING
 
 
 from PyQt6.QtCore import QSignalBlocker, Qt, pyqtSignal
-from PyQt6.QtWidgets import (
-    QComboBox,
-    QDialog,
-    QDialogButtonBox,
-    QGridLayout,
-    QHBoxLayout,
-    QLabel,
-    QLineEdit,
-    QVBoxLayout,
-    QWidget,
-)
+from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout,
+    QLabel, QLineEdit, QVBoxLayout, QWidget,)
 
 from project import AnalysisObject, AnalysisView, ProjectDataManager
 from model.fluid_model import STANDARD_FLUIDS, Fluid, FluidContact, guess_fluid_type_from_psi_ft
@@ -23,7 +14,7 @@ if TYPE_CHECKING:
 from ui.main_window.project_signals import ProjectSignals
 from units import convert_from_normalised_to_user_units
 from units.units_combo_box import UnitsComboBox
-from utilities import unique_name
+from common_modules import unique_name
 
 if TYPE_CHECKING:
     from ui.depth_gradient_chart.line_annot import LineAnnot
@@ -33,16 +24,19 @@ class NewFluidDialog(QDialog):
     # Class Signals
     new_fluid_created = pyqtSignal()
 
+    # Inherited variables
+    # None
+
     def __init__(
-            self,
-            parent: QWidget,
-            project: ProjectDataManager,
-            view: AnalysisView,
-            signals:ProjectSignals,
-            pressure_gradient_si: float | None = None,
-            zero_pressure_depth_si:float | None = None, 
-            base_line: LineAnnot | None = None,
-            ) -> None:
+        self,
+        parent: QWidget,
+        project: ProjectDataManager,
+        view: AnalysisView,
+        signals: ProjectSignals,
+        pressure_gradient_si: float | None = None,
+        zero_pressure_depth_si: float | None = None,
+        base_line: LineAnnot | None = None,
+        ) -> None:
         super().__init__(parent)
 
         # Set project variables
@@ -339,6 +333,12 @@ class NewFluidDialog(QDialog):
             self.pressure_gradient_si,
         )
         self.gradient_value.setText(f"{value:.3f}")
+
+    def _update_fluid_info_from_base_line(self) -> None:
+        self.pressure_gradient_si = self.base_line.calculate_fluid_gradient_si()
+        self.zero_pressure_depth_si = self.base_line.calculate_y_intercept_si()
+        self._update_fluid_gradient_display()
+        self._update_zero_pressure_depth_display()
         
     def _update_temp_fluid(self)-> Fluid:
         self.temp_fluid = Fluid(
@@ -362,12 +362,6 @@ class NewFluidDialog(QDialog):
             self.zero_pressure_depth_si,
         )
         self.zero_pressure_depth_value.setText(f"{value:.0f}")
-    
-    def _update_fluid_info_from_base_line(self) -> None:
-        self.pressure_gradient_si = self.base_line.calculate_fluid_gradient_si()
-        self.zero_pressure_depth_si = self.base_line.calculate_y_intercept_si()
-        self._update_fluid_gradient_display()
-        self._update_zero_pressure_depth_display()
     
     #--------Public API--------
 

@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from typing import Any, Callable, Iterable, Literal
+from typing import Any, Callable, Literal
 from PyQt6.QtCore import Qt
 from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (QLayout, QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator,QCheckBox, QDialog, QSpinBox, 
@@ -10,13 +10,6 @@ from dataclasses import fields
 
 from model.data_models import ColumnSpec, DataSet, DataSetLogEntry
 from units import STANDARD_QUANTITIES, convert_from_normalised_to_user_units
-from dataclasses import dataclass
-
-@dataclass(frozen=True)
-class LimitedDecimal:
-    text: str
-    value: float
-    decimals: int
 
 def clear_layout_items (layout:QLayout)->None:
     while layout.count():
@@ -232,12 +225,6 @@ def create_user_comments_table(dataset:DataSet, parent:None)->QTableWidget:
     
     return table
 
-def force_numeric(value:Any)->float| None:
-    try:
-         return(float(value))
-    except(TypeError, ValueError):
-        return None
-
 def get_tree_item_by_name(tree:QTreeWidget, top_level_item:QTreeWidgetItem, name:str)->QTreeWidgetItem:
 
     it = QTreeWidgetItemIterator(top_level_item)
@@ -296,47 +283,6 @@ def round_value_to_decimal_points(
     else:
         value = round(float(value),decimal_points)
     return(str(value))
-
-def limit_decimals_float(
-    value: Any,
-    significant_figures_limit: int = 3,
-    decimal_figures_limit: int = 3,
-    ) -> LimitedDecimal | None:
-    """Round to ``limit`` significant figures.
-
-    Returns text (no scientific notation), numeric value, and decimal places,
-    or ``None`` if ``value`` is not numeric.
-    """
-    from math import floor, log10
-
-    number = force_numeric(value)
-    if number is None:
-        return None
-    if number == 0:
-        return LimitedDecimal(text="0", value=0.0, decimals=0)
-
-    order = floor(log10(abs(number)))
-    decimals = min(decimal_figures_limit,max(0, significant_figures_limit - 1 - order))
-    
-    rounded = round(number, decimals)
-    if decimals == 0:
-        text = f"{int(rounded)}"
-    else:
-        text = f"{rounded:.{decimals}f}"
-    return LimitedDecimal(text=text, value=rounded, decimals=decimals)
-
-def limit_decimals_str(
-    value: Any,
-    significant_figures_limit: int = 3,
-    decimal_figures_limit: int = 3,
-    ) -> str:
-    """Format ``value`` to ``limit`` significant figures without scientific notation."""
-    result = limit_decimals_float(
-        value,
-        significant_figures_limit,
-        decimal_figures_limit=decimal_figures_limit,
-        )
-    return "" if result is None else result.text
 
 def show_dataframe_table_dialog(
     df:pd.DataFrame,
@@ -421,30 +367,6 @@ def show_import_log_or_user_comments_table(
     widget_layout.addWidget(bt2)
 
     window.show()
-
-def unique_name(
-    name:str="",
-    existing: Iterable[str]|None=None
-    )->str:
-    
-    """ Create a name as unique identifier
-        Returns a string that is not included in iterable list"""
-    
-    existing = existing or ()
-    taken = set (existing)
-    n = (name or "").strip()
-    
-    #Check if the desired name is not use and apply it   
-    if n and n not in taken:
-        return n
-
-    #Create naming options with the smallest possible index and the prefered name, and check if it is free
-    i = 0
-    candidate = f"{n}_{i}"
-    while candidate in taken:
-        i +=1
-        candidate = f"{n}_{i}"
-    return candidate
 
 def update_tree_ancestors( item: QTreeWidgetItem) -> None:
     parent = item.parent()

@@ -17,7 +17,7 @@ from ui.analysis_view.fluid_actions import confirm_delete_fluid
 from ui.main_window.project_signals import ProjectSignals
 from units import convert_from_normalised_to_user_units, normalise_from_user_units
 from units.units_combo_box import UnitsComboBox
-from utilities.global_functions import limit_decimals_float, limit_decimals_str
+from common_modules import limit_decimals_float, limit_decimals_str
 
 if TYPE_CHECKING:
     from ui.analysis_view import AnalysisViewWidget
@@ -30,12 +30,12 @@ class GraphicalSidebar(QFrame):
     # None
 
     def __init__(
-            self,
+        self,
         parent: QWidget,
         project: ProjectDataManager,
         col_specs: list[ColumnSpec],
         signals: ProjectSignals,
-            ) -> None:
+        ) -> None:
         super().__init__(parent)
 
         # Set project variables
