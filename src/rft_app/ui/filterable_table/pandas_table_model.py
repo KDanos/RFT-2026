@@ -2,10 +2,10 @@ from PyQt6.QtCore import QAbstractTableModel, QModelIndex, QObject, Qt
 from PyQt6.QtWidgets import QCheckBox, QSpinBox
 import pandas as pd
 
+from model_classes import ColumnSpec
 from project import ProjectDataManager
-from model.data_models import ColumnSpec
 from units import STANDARD_QUANTITIES, convert_from_normalised_to_user_units
-from utilities_old import round_value_to_decimal_points
+from utilities import round_value_to_decimal_points_or_integer
 
 
 class PandasTableModel(QAbstractTableModel):
@@ -76,8 +76,8 @@ class PandasTableModel(QAbstractTableModel):
         quantity_type = self.column_specs[col].quantity_key
         if STANDARD_QUANTITIES[quantity_type].is_numeric:
             value = convert_from_normalised_to_user_units(user_unit, quantity_type, value)
-            value = round_value_to_decimal_points(
-                value, self.decimals_check_box, self.decimal_limit_spin
+            value = round_value_to_decimal_points_or_integer(
+                value, self.decimals_check_box.isChecked(), self.decimal_limit_spin.value()
             )
             if role == Qt.ItemDataRole.DisplayRole:
                 return str(value)

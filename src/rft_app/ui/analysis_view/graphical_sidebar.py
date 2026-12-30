@@ -11,13 +11,14 @@ from model.canonical_names import (CANONICAL_EXCESS_PRESSURE, CANONICAL_FORMATIO
 from model.data_models import AnalysisObject
 from model.fluid_model import STANDARD_FLUIDS, Fluid
 from model.view_state import ViewWidgetSidebar
-from project import AnalysisView, ColumnSpec, ProjectDataManager
+from model_classes import ColumnSpec
+from project import AnalysisView, ProjectDataManager
 from ui.analysis_view.analysis_view_data_manager import build_scatter_series
 from ui.analysis_view.fluid_actions import confirm_delete_fluid
 from ui.main_window.project_signals import ProjectSignals
 from units import convert_from_normalised_to_user_units, normalise_from_user_units
 from units.units_combo_box import UnitsComboBox
-from common_modules import limit_decimals_float, limit_decimals_str
+from utilities import limit_decimals_float, limit_decimals_str
 
 if TYPE_CHECKING:
     from ui.analysis_view import AnalysisViewWidget

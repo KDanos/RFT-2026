@@ -2,7 +2,8 @@ from PyQt6.QtCore import QPoint, QSignalBlocker, Qt, pyqtSignal
 from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import QDialog, QMessageBox, QMenu, QTreeWidget, QTreeWidgetItem, QWidget
 
-from project import DataSet, ProjectDataManager
+from model_classes import DataSet
+from project import ProjectDataManager
 from ui.main_window.sidebar.merge_datasets_dialog import MergeDatasetsDialog
 from utilities_old import show_dataframe_table_dialog, show_import_log_or_user_comments_table
 

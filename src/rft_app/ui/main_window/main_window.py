@@ -2,18 +2,18 @@ from datetime import datetime
 from pathlib import Path
   
 from PyQt6.QtCore import QSize, Qt, QSignalBlocker
-from PyQt6.QtGui import QAction, QCloseEvent, QIcon
+from PyQt6.QtGui import QAction, QCloseEvent
 from PyQt6.QtWidgets import (QComboBox, QDialog, QFrame, QHBoxLayout, QLabel, QMainWindow,
     QMessageBox, QSizePolicy, QSplitter, QTabWidget, QToolBar, QVBoxLayout, QWidget,)
 
+from model import RESERVED_CANONICAL_NAMES, USER_IMPORT_SUFFIX
 from project import AnalysisObject, AnalysisView, ProjectDataManager, load_project, save_project
-from ui.sample_data_loader import SampleDataLoader
-from ui import app_icon, load_qss, open_project_dialog, save_project_as
+from ui import app_icon, application_window_icon, load_qss, open_project_dialog, save_project_as
 from ui.analysis_view import AnalysisViewWidget, insert_excess_pressure_column
 from ui.main_window.analysis_workspace import AnalysisWorkspace
 from ui.main_window.project_signals import ProjectSignals
 from ui.main_window.sidebar import ProjectSidebar
-from common_modules.project_data_loader import DataLoaderDialogProject
+from project_data_loader import ProjectDataLoader
 from ui.widgets import DataLoaderDialogAnalysis, NewViewDialog
 from units.custom_units_dialog import CustomUnitsDialog
 from units.unit_conversion_dialog import UnitConversionDialog
@@ -194,7 +194,7 @@ class MainWindowKD(QMainWindow):
         self.toolBar.addWidget(units_frame)
 
     def _build_ui(self) -> None:
-        self.setWindowIcon(QIcon("resources/images/CY_LOGO_RGB.jpg"))
+        self.setWindowIcon(application_window_icon())
         self.setWindowTitle("CyPRES RFT Plotter")
 
         self._build_menu_actions()
@@ -292,12 +292,16 @@ class MainWindowKD(QMainWindow):
     def _create_default_analysis_view(
         self,
         analysis: AnalysisObject,
-        tab: QTabWidget | None = None,
-        ) -> None:
+            ) -> None:
+        
+        if analysis.analysis_dataset is None: 
+            return
+        
         #Create a new analysis view
         dataset = analysis.analysis_dataset
-        df = dataset.dataframe.copy() if dataset is not None and dataset.dataframe is not None else None
-        column_specs = list(dataset.column_specs) if dataset is not None else []
+        df = dataset.dataframe.copy() 
+        column_specs = list(dataset.column_specs)
+        
         df, column_specs = insert_excess_pressure_column(df, column_specs, self.project)
 
         new_analysis_view_obj = AnalysisView(
@@ -305,7 +309,7 @@ class MainWindowKD(QMainWindow):
             analysis_object=analysis,
             df=df,
             column_specs=column_specs,
-        )
+            )
 
         analysis.analysis_views.append(new_analysis_view_obj)
 
@@ -331,7 +335,12 @@ class MainWindowKD(QMainWindow):
         self.close()
 
     def _import_pressure_data(self) -> None:
-        dlg = DataLoaderDialogProject(parent=self, project=self.project)
+        dlg = ProjectDataLoader(
+            parent=self, 
+            project_unit_system= self.project.current_unit_system,
+            application_canonical_names= RESERVED_CANONICAL_NAMES,
+            application_user_import_suffix=USER_IMPORT_SUFFIX,
+            )
         if dlg.exec() == QDialog.DialogCode.Accepted and dlg.imported_df is not None:
             df = dlg.imported_df
             column_specs = dlg.imported_column_specs
@@ -349,7 +358,8 @@ class MainWindowKD(QMainWindow):
             self.project_sidebar.refresh_all_loaded_datasets_tree()
 
     def _import_sample_data(self) -> None:
-        dlg = SampleDataLoader(self)
+        pass
+        # dlg = SampleDataLoader(self)
 
     def _load_default_project_on_startup(self, project_name: str) -> None:
         default_path = Path(__file__).resolve().parent.parent.parent / f"{project_name}.rftproj"
@@ -418,7 +428,7 @@ class MainWindowKD(QMainWindow):
                 self.project.mark_modified()
 
     def _open_custom_unit_manager(self) -> None:
-        units_manager = CustomUnitsDialog(self)
+        CustomUnitsDialog(self)
 
     def _open_project(self) -> None:
         result = open_project_dialog(self, self.project_path)
@@ -477,12 +487,13 @@ class MainWindowKD(QMainWindow):
 
     #--------Public API--------
 
-    def closeEvent(self, event: QCloseEvent) -> None:
+    def closeEvent(self, a0: QCloseEvent| None) -> None:
+
         # Override default Qt behaviour when closing with a save prompt if required
         if not self._confirm_discard_or_save_if_modified():
-            event.ignore()  # keep the window open
+            a0.ignore()  # keep the window open
             return
-        event.accept()
+        a0.accept()
 
     def on_fluids_changed(self, source_chart = None) -> None:
         self.project_sidebar.all_analyses_tree.refresh_self()

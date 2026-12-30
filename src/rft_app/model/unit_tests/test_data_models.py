@@ -14,7 +14,8 @@ SRC_ROOT = Path(__file__).resolve().parents[3]
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-from model.data_models import AnalysisObject, AnalysisView, ColumnSpec  # noqa: E402
+from model.data_models import AnalysisObject, AnalysisView  # noqa: E402
+from model_classes import ColumnSpec  # noqa: E402
 from model.fluid_model import Fluid, FluidContact  # noqa: E402
 from model.view_state import ViewWidgetSidebar  # noqa: E402
 

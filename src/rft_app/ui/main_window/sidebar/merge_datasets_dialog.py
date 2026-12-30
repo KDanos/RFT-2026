@@ -1,12 +1,12 @@
 from PyQt6.QtCore import QSignalBlocker
-from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QFrame, QGridLayout, QHBoxLayout,
     QLabel, QLineEdit, QPushButton, QVBoxLayout, QWidget,)
 import pandas as pd
 import numpy as np
-from project import ColumnSpec, DataSet, ProjectDataManager
+from model_classes import ColumnSpec, DataSet
+from project import ProjectDataManager
 from units import STANDARD_QUANTITIES, get_project_default_units
-from common_modules import unique_name
+from utilities import brand_window_icon, unique_name
 from utilities_old import show_dataframe_table_dialog
 
 
@@ -79,7 +79,7 @@ class MergeDatasetsDialog(QDialog):
     def _build_ui(self) -> None:
 
         self.setWindowTitle("Merge Datasets")
-        self.setWindowIcon(QIcon('resources/images/CY_LOGO_RGB.jpg'))
+        self.setWindowIcon(brand_window_icon())
         self.v_layout = QVBoxLayout()
         self.setLayout(self.v_layout)
         

@@ -1,13 +1,14 @@
 from PyQt6.QtCore import QPoint, Qt, QSignalBlocker, pyqtSignal
-from PyQt6.QtGui import QAction, QIcon
+from PyQt6.QtGui import QAction
 from PyQt6.QtWidgets import (QDialog, QFrame, QMenu, QMessageBox, QTreeWidget, QTreeWidgetItem,
     QVBoxLayout, QWidget,)
 
-from project import AnalysisObject, AnalysisView, ColumnSpec, ProjectDataManager
+from model_classes import ColumnSpec
+from project import AnalysisObject, AnalysisView, ProjectDataManager
 from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from ui.analysis_view import AnalysisViewWidget
-from common_modules import check_against_canonical_names, unique_name
+from utilities import brand_window_icon, check_against_canonical_names, unique_name
 from model.canonical_names import RESERVED_CANONICAL_NAMES, USER_IMPORT_SUFFIX
 from ui.analysis_view.analysis_view_data_manager import add_user_column, equation_to_series
 from ui.main_window.project_signals import ProjectSignals
@@ -62,7 +63,7 @@ class TabularSidebar(QFrame):
 
         # Message window to confirm deletion
         box = QMessageBox(self)
-        box.setWindowIcon(QIcon("resources/images/CY_LOGO_RGB.jpg"))
+        box.setWindowIcon(brand_window_icon())
         box.setWindowTitle("Confirm Deletion")
         box.setIcon(QMessageBox.Icon.Warning)
         box.setText(f"Please confirm deletion of the column {name}.")

@@ -8,30 +8,32 @@ import pytest
 from PyQt6.QtCore import Qt
 from PyQt6.QtWidgets import QApplication, QCheckBox, QDialog, QMessageBox, QTableWidget, QTableWidgetItem
 
-APP_ROOT = Path(__file__).resolve().parents[2]
-if str(APP_ROOT) not in sys.path:
-    sys.path.insert(0, str(APP_ROOT))
+COMMON_MODULES = Path(__file__).resolve().parents[2]
+if str(COMMON_MODULES) not in sys.path:
+    sys.path.insert(0, str(COMMON_MODULES))
 SRC_ROOT = Path(__file__).resolve().parents[3]
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-from common_modules import check_against_canonical_names, unique_name  # noqa: E402
-from common_modules.project_data_loader import DataLoaderDialogProject  # noqa: E402
-from model.canonical_names import (  # noqa: E402
-    CANONICAL_FORMATION_PRESSURE,
-    CANONICAL_VERTICAL_DEPTH,
-    RESERVED_CANONICAL_NAMES,
-    USER_IMPORT_SUFFIX,
-    )
-from project import ColumnSpec, ProjectDataManager  # noqa: E402
+from model_classes import ColumnSpec  # noqa: E402
+from project_data_loader import ProjectDataLoader  # noqa: E402
 from units.quantity_combo_box import QuantityComboBox  # noqa: E402
 from units.units_combo_box import UnitsComboBox  # noqa: E402
-from units.units_manager import STANDARD_QUANTITIES  # noqa: E402
+from units.units_manager import FIELD_UNITS, STANDARD_QUANTITIES  # noqa: E402
 from units.units_normalisation import normalise_from_user_units  # noqa: E402
+from utilities import check_against_canonical_names, unique_name  # noqa: E402
 
 
 TAB_TABLE = "Depth\tPressure\tNote\n1.0\t14.7\thello\n2.0\t15.0\tworld\n"
 FIELD_LENGTH_M = 0.3048  # 1 ft in metres
+RESERVED_CANONICAL_NAMES = frozenset({
+    "Vertical Depth",
+    "Formation Pressure",
+    "Excess Pressure",
+    })
+USER_IMPORT_SUFFIX = "user import"
+CANONICAL_VERTICAL_DEPTH = "Vertical Depth"
+CANONICAL_FORMATION_PRESSURE = "Formation Pressure"
 
 
 @pytest.fixture(scope="module")
@@ -40,11 +42,6 @@ def qapp() -> QApplication:
     if app is None:
         app = QApplication([])
     return app
-
-
-@pytest.fixture
-def project() -> ProjectDataManager:
-    return ProjectDataManager()
 
 
 @pytest.fixture
@@ -63,31 +60,35 @@ def message_boxes(monkeypatch) -> list[tuple[str, str, str]]:
 
 
 @pytest.fixture
-def loader(qapp, project, message_boxes) -> DataLoaderDialogProject:
-    dlg = DataLoaderDialogProject(project=project)
+def loader(qapp, message_boxes) -> ProjectDataLoader:
+    dlg = ProjectDataLoader(
+        project_unit_system=FIELD_UNITS,
+        application_canonical_names=RESERVED_CANONICAL_NAMES,
+        application_user_import_suffix=USER_IMPORT_SUFFIX,
+        )
     yield dlg
     dlg.close()
 
 
-def _paste(dlg: DataLoaderDialogProject, text: str) -> None:
+def _paste(dlg: ProjectDataLoader, text: str) -> None:
     QApplication.clipboard().setText(text)
     dlg._parse_data()
 
 
-def _quantity_combo(dlg: DataLoaderDialogProject, col: int) -> QuantityComboBox:
+def _quantity_combo(dlg: ProjectDataLoader, col: int) -> QuantityComboBox:
     widget = dlg.mapping_table.cellWidget(0, col)
     assert isinstance(widget, QuantityComboBox)
     return widget
 
 
-def _units_combo(dlg: DataLoaderDialogProject, col: int) -> UnitsComboBox:
+def _units_combo(dlg: ProjectDataLoader, col: int) -> UnitsComboBox:
     widget = dlg.mapping_table.cellWidget(1, col)
     assert isinstance(widget, UnitsComboBox)
     return widget
 
 
 def _map_column(
-    dlg: DataLoaderDialogProject,
+    dlg: ProjectDataLoader,
     col: int,
     quantity_key: str,
     name: str,
@@ -104,7 +105,7 @@ def _map_column(
 
 def _accept_preview(monkeypatch) -> None:
     monkeypatch.setattr(
-        DataLoaderDialogProject,
+        ProjectDataLoader,
         "_create_the_dataframe_preview_table",
         lambda self, dataframe, name: QDialog.DialogCode.Accepted,
         )
@@ -112,7 +113,7 @@ def _accept_preview(monkeypatch) -> None:
 
 def _reject_preview(monkeypatch) -> None:
     monkeypatch.setattr(
-        DataLoaderDialogProject,
+        ProjectDataLoader,
         "_create_the_dataframe_preview_table",
         lambda self, dataframe, name: QDialog.DialogCode.Rejected,
         )
@@ -150,21 +151,21 @@ def test_define_column_names_defaults_uniques_and_canonical(loader) -> None:
     table.setItem(2, 2, QTableWidgetItem("Depth"))
     table.setItem(2, 3, QTableWidgetItem(CANONICAL_VERTICAL_DEPTH))
 
-    names = loader.define_column_names([1, 2, 3], table)
+    names = loader._define_column_names([1, 2, 3], table)
 
     assert names[0] == "Depth"
     assert names[1] == "Depth_0"
     assert names[2] == f"{CANONICAL_VERTICAL_DEPTH} ({USER_IMPORT_SUFFIX})"
 
     empty = QTableWidget(3, 2)
-    assert loader.define_column_names([1], empty) == ["col_1"]
+    assert loader._define_column_names([1], empty) == ["col_1"]
 
 
 def test_create_column_specs_reads_quantity_combo_key(loader) -> None:
     _paste(loader, TAB_TABLE)
     _map_column(loader, 1, "length", "Depth", "ft")
     _map_column(loader, 2, "pressure", "Pressure", "psi")
-    specs = loader.create_column_specs([1, 2], loader.mapping_table, ["Depth", "Pressure"])
+    specs = loader._create_column_specs([1, 2], loader.mapping_table, ["Depth", "Pressure"])
     assert specs == [
         ColumnSpec("Depth", "length", "ft"),
         ColumnSpec("Pressure", "pressure", "psi"),
@@ -174,7 +175,7 @@ def test_create_column_specs_reads_quantity_combo_key(loader) -> None:
 def test_create_column_specs_rejects_ignore(loader) -> None:
     _paste(loader, TAB_TABLE)
     with pytest.raises(ValueError, match="invalid or missing quantity"):
-        loader.create_column_specs([1], loader.mapping_table, ["Depth"])
+        loader._create_column_specs([1], loader.mapping_table, ["Depth"])
 
 
 def test_populate_data_rows_normalises_skips_and_logs(loader) -> None:
@@ -188,7 +189,7 @@ def test_populate_data_rows_normalises_skips_and_logs(loader) -> None:
         ["skip", "skip", "skip"],
         ["bad", "", "world"],
         ]
-    rows, log = loader.populate_data_rows(rows_in, {1}, [1, 2, 3], specs)
+    rows, log = loader._populate_data_rows(rows_in, {1}, [1, 2, 3], specs)
 
     assert len(rows) == 2
     assert rows[0][0] == pytest.approx(FIELD_LENGTH_M)
@@ -226,12 +227,12 @@ def test_quantity_combo_lists_ignore_then_alphabetical_quantities(loader) -> Non
     assert combo.itemData(length_idx).key == "length"
 
 
-def test_changing_quantity_fills_project_default_units(loader, project) -> None:
+def test_changing_quantity_fills_project_default_units(loader) -> None:
     _paste(loader, TAB_TABLE)
     _quantity_combo(loader, 1).set_default("length")
     units = _units_combo(loader, 1)
     assert units.count() > 0
-    default_unit = project.current_unit_system.units_by_quantity["length"]
+    default_unit = FIELD_UNITS.units_by_quantity["length"]
     assert units.currentText() == default_unit
 
     _quantity_combo(loader, 1).setCurrentIndex(_quantity_combo(loader, 1).findText("Ignore"))

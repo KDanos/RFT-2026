@@ -1,11 +1,11 @@
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QFont, QIcon
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QDialog, QDialogButtonBox, QFrame, QGridLayout,
     QHBoxLayout, QLabel, QLineEdit, QListWidget, QListWidgetItem, QMessageBox, QPushButton, QVBoxLayout,
     QWidget,)
 
 from units.quantity_combo_box import QuantityComboBox
-from common_modules import check_against_canonical_names, unique_name
+from utilities import brand_window_icon, check_against_canonical_names, unique_name
 from model.canonical_names import RESERVED_CANONICAL_NAMES, USER_IMPORT_SUFFIX
 
 from units.units_manager import FIELD_UNITS, QuantityType, UnitSystem
@@ -227,7 +227,7 @@ class Calculator(QDialog):
     
     def _build_ui(self) -> None:
         self.setWindowTitle("Calculator")
-        self.setWindowIcon(QIcon("resources/images/CY_LOGO.jpg"))
+        self.setWindowIcon(brand_window_icon())
 
         # Create main layout
         self.main_frame = QFrame(self)

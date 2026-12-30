@@ -1,5 +1,5 @@
 from PyQt6.QtCore import QLocale, QSignalBlocker, Qt
-from PyQt6.QtGui import QDoubleValidator, QIcon
+from PyQt6.QtGui import QDoubleValidator
 from PyQt6.QtWidgets import ( QDialog, QDialogButtonBox, QGridLayout, QHBoxLayout,
     QLabel, QLineEdit, QSpinBox, QVBoxLayout, QWidget,)
 
@@ -7,7 +7,7 @@ from project import ProjectDataManager
 from units.quantity_combo_box import QuantityComboBox
 from units.units_combo_box import UnitsComboBox
 from units.units_normalisation import convert_from_user_unit_to_user_unit
-from common_modules import limit_decimals_str
+from utilities import brand_window_icon, limit_decimals_str
 
 
 class UnitConversionDialog(QDialog):
@@ -33,7 +33,7 @@ class UnitConversionDialog(QDialog):
 
     def _build_ui(self) -> None:
         self.setWindowTitle("Unit Converter")
-        self.setWindowIcon(QIcon("resources/images/CY_LOGO_RGB.jpg"))
+        self.setWindowIcon(brand_window_icon())
 
         # Layouts
         self.v_layout = QVBoxLayout()

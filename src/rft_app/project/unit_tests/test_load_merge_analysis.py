@@ -21,6 +21,9 @@ if str(APP_ROOT) not in sys.path:
 SRC_ROOT = Path(__file__).resolve().parents[3]
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
+COMMON_MODULES = SRC_ROOT / "common_modules"
+if str(COMMON_MODULES) not in sys.path:
+    sys.path.insert(0, str(COMMON_MODULES))
 
 from model.canonical_names import (  # noqa: E402
     CANONICAL_FORMATION_PRESSURE,
@@ -28,17 +31,13 @@ from model.canonical_names import (  # noqa: E402
     RESERVED_CANONICAL_NAMES,
     USER_IMPORT_SUFFIX,
     )
-from model.data_models import (  # noqa: E402
-    AnalysisObject,
-    AnalysisView,
-    ColumnSpec,
-    DataSet,
-    )
+from model.data_models import AnalysisObject, AnalysisView  # noqa: E402
+from model_classes import ColumnSpec, DataSet  # noqa: E402
 from project.manager import ProjectDataManager  # noqa: E402
 from project.persistence import save_project  # noqa: E402
 from ui.analysis_view import insert_excess_pressure_column  # noqa: E402
-from common_modules import check_against_canonical_names, unique_name  # noqa: E402
-from common_modules.project_data_loader import DataLoaderDialogProject  # noqa: E402
+from utilities import check_against_canonical_names, unique_name  # noqa: E402
+from project_data_loader import ProjectDataLoader  # noqa: E402
 from units.units_manager import FIELD_UNITS, UnitSystem  # noqa: E402
 from units.units_normalisation import identify_si_storage_unit  # noqa: E402
 
@@ -175,9 +174,9 @@ def load_via_project_data_loader(
     name: str,
     ignore_columns: set[str] | None = None,
     ) -> DataSet:
-    """Mirror DataLoaderDialogProject import without the Qt mapping table.
+    """Mirror ProjectDataLoader import without the Qt mapping table.
 
-    Uses ``populate_data_rows`` (SI normalisation + logging) then
+    Uses ``_populate_data_rows`` (SI normalisation + logging) then
     ``ProjectDataManager.add_loaded_dataset``.
     """
     ignore_columns = ignore_columns or set()
@@ -214,9 +213,13 @@ def load_via_project_data_loader(
     app = QApplication.instance()
     if app is None:
         app = QApplication([])
-    dlg = DataLoaderDialogProject(project=project)
+    dlg = ProjectDataLoader(
+        project_unit_system=project.current_unit_system,
+        application_canonical_names=RESERVED_CANONICAL_NAMES,
+        application_user_import_suffix=USER_IMPORT_SUFFIX,
+        )
     try:
-        rows, info_log = dlg.populate_data_rows(
+        rows, info_log = dlg._populate_data_rows(
             data_rows,
             set(),
             selected_mapping_columns,

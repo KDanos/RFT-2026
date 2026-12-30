@@ -2,14 +2,15 @@ from datetime import datetime
 
 from typing import Any, Callable, Literal
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (QLayout, QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator,QCheckBox, QDialog, QSpinBox, 
                             QTableWidget, QVBoxLayout,QFrame, QHBoxLayout, QPushButton, QSplitter, QTableWidgetItem)
 import pandas as pd
 from dataclasses import fields
 
-from model.data_models import ColumnSpec, DataSet, DataSetLogEntry
+from model_classes import ColumnSpec, DataSet, DataSetLogEntry
 from units import STANDARD_QUANTITIES, convert_from_normalised_to_user_units
+
+from utilities import brand_window_icon, round_value_to_decimal_points_or_integer
 
 def clear_layout_items (layout:QLayout)->None:
     while layout.count():
@@ -156,8 +157,8 @@ def create_table_view_frame(
             item = table.item(row, col)
             if item is None: 
                 continue
-            rounded_value =round_value_to_decimal_points(
-                item.text(),decimals_check_box, decimal_limit_spin)
+            rounded_value =round_value_to_decimal_points_or_integer(
+                item.text(),decimals_check_box.isChecked(), decimal_limit_spin.value())
             item.setText(rounded_value)
 
     def refresh_column(col:int)->None:
@@ -241,21 +242,6 @@ def get_tree_top_level_item_by_name(tree:QTreeWidget, name:str)->QTreeWidgetItem
             return item
     return None
 
-def is_numeric(value)-> bool: 
-    if value is None:
-        return False
-    if isinstance(value,float) and pd.isna(value):
-        return False
-    if isinstance(value,(int,float)):
-        return True
-    if not isinstance(value,str):
-        return False
-    try:
-        float(value.strip())
-        return True
-    except ValueError:
-        return False
-
 def make_tree_item_checkable(item:QTreeWidgetItem)->None:
     """Make all the children of a node checkable"""
     for idx in range(item.childCount()):     
@@ -264,25 +250,6 @@ def make_tree_item_checkable(item:QTreeWidgetItem)->None:
         |Qt.ItemFlag.ItemIsUserCheckable
         )
         column_item.setCheckState(0, Qt.CheckState.Checked)
-
-def round_value_to_decimal_points(
-                                value:Any, #str | int | float
-                                check_box:QCheckBox,
-                                spin_box: QSpinBox
-                                )->str:
-
-    if not check_box.isChecked():
-        return str(value) if value is not None else ""
-
-    if value =="" or not is_numeric(value):
-        return str(value) if value !="" else ""
-
-    decimal_points = spin_box.value()
-    if decimal_points == 0:
-        value = int(round(float(value),decimal_points))
-    else:
-        value = round(float(value),decimal_points)
-    return(str(value))
 
 def show_dataframe_table_dialog(
     df:pd.DataFrame,
@@ -299,7 +266,7 @@ def show_dataframe_table_dialog(
     # Define the dialog window
     window = QDialog(parent)
     window.setWindowTitle(f"Data Table: {title}")
-    window.setWindowIcon(QIcon("resources/images/CY_LOGO_RGB.jpg"))
+    window.setWindowIcon(brand_window_icon())
     window.setWindowFlags(window.windowFlags()
         |Qt.WindowType.WindowMaximizeButtonHint 
         |Qt.WindowType.WindowMinimizeButtonHint
@@ -332,7 +299,7 @@ def show_import_log_or_user_comments_table(
     #Define the dialog window
     window = QDialog(parent)
     window.setWindowTitle(f"{title}")
-    window.setWindowIcon(QIcon("resources/images/CY_LOGO_RGB.jpg"))
+    window.setWindowIcon(brand_window_icon())
     window.setWindowFlags(window.windowFlags()
         |Qt.WindowType.WindowMaximizeButtonHint 
         |Qt.WindowType.WindowMinimizeButtonHint

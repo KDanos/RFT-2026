@@ -1,5 +1,6 @@
 from dataclasses import dataclass
 from typing import Any
+import pandas as pd
 
 @dataclass(frozen=True)
 class LimitedDecimal:
@@ -12,6 +13,21 @@ def force_numeric(value:Any)->float| None:
          return(float(value))
     except(TypeError, ValueError):
         return None
+
+def is_numeric(value)-> bool: 
+    if value is None:
+        return False
+    if isinstance(value,float) and pd.isna(value):
+        return False
+    if isinstance(value,(int,float)):
+        return True
+    if not isinstance(value,str):
+        return False
+    try:
+        float(value.strip())
+        return True
+    except ValueError:
+        return False
 
 def limit_decimals_float(
     value: Any,
@@ -53,3 +69,21 @@ def limit_decimals_str(
         decimal_figures_limit=decimal_figures_limit,
         )
     return "" if result is None else result.text
+
+def round_value_to_decimal_points_or_integer(
+                                value:Any, #str | int | float
+                                checked: bool,
+                                decimal_points: int,
+                                )->str:
+
+    if not checked:
+        return str(value) if value is not None else ""
+
+    if value =="" or not is_numeric(value):
+        return str(value) if value !="" else ""
+
+    if decimal_points == 0:
+        value = int(round(float(value),decimal_points))
+    else:
+        value = round(float(value),decimal_points)
+    return(str(value))

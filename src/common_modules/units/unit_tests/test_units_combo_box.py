@@ -8,18 +8,12 @@ from pathlib import Path
 import pytest
 from PyQt6.QtWidgets import QApplication
 
-APP_ROOT = Path(__file__).resolve().parents[2]
-if str(APP_ROOT) not in sys.path:
-    sys.path.insert(0, str(APP_ROOT))
-SRC_ROOT = Path(__file__).resolve().parents[3]
-if str(SRC_ROOT) not in sys.path:
-    sys.path.insert(0, str(SRC_ROOT))
+COMMON_MODULES = Path(__file__).resolve().parents[2]
+if str(COMMON_MODULES) not in sys.path:
+    sys.path.insert(0, str(COMMON_MODULES))
 
-from project.manager import ProjectDataManager  # noqa: E402
 from units.units_combo_box import UnitsComboBox  # noqa: E402
 from units.units_manager import FIELD_UNITS, UnitSystem  # noqa: E402
-
-SRC_ROOT = APP_ROOT
 
 
 @pytest.fixture(scope="module")
@@ -63,7 +57,7 @@ def _units_combo_call_violations(path: Path) -> list[str]:
                 arg_src.endswith(".project") and "current_unit_system" not in arg_src
             ):
                 violations.append(
-                    f"{path.relative_to(SRC_ROOT)}:{node.lineno}: "
+                    f"{path.relative_to(COMMON_MODULES)}:{node.lineno}: "
                     f"UnitsComboBox(..., {arg_src}) — pass a UnitSystem "
                     f"(e.g. project.current_unit_system)"
                 )
@@ -74,7 +68,7 @@ def _units_combo_call_violations(path: Path) -> list[str]:
                 arg_src.endswith(".project") and "current_unit_system" not in arg_src
             ):
                 violations.append(
-                    f"{path.relative_to(SRC_ROOT)}:{node.lineno}: "
+                    f"{path.relative_to(COMMON_MODULES)}:{node.lineno}: "
                     f"set_default_unit({arg_src}) — pass a UnitSystem "
                     f"(e.g. project.current_unit_system)"
                 )
@@ -82,10 +76,9 @@ def _units_combo_call_violations(path: Path) -> list[str]:
     return violations
 
 
-def test_units_combo_box_rejects_project_data_manager(qapp: QApplication) -> None:
-    project = ProjectDataManager()
+def test_units_combo_box_rejects_non_unit_system(qapp: QApplication) -> None:
     with pytest.raises(TypeError, match="UnitSystem"):
-        UnitsComboBox("length", project)  # type: ignore[arg-type]
+        UnitsComboBox("length", object())  # type: ignore[arg-type]
 
 
 def test_units_combo_box_accepts_unit_system(qapp: QApplication) -> None:
@@ -96,9 +89,8 @@ def test_units_combo_box_accepts_unit_system(qapp: QApplication) -> None:
 
 def test_all_units_combo_box_call_sites_pass_unit_system() -> None:
     violations: list[str] = []
-    for path in SRC_ROOT.rglob("*.py"):
+    for path in COMMON_MODULES.rglob("*.py"):
         if "unit_tests" in path.parts and path.name == "test_units_combo_box.py":
-            # This file intentionally constructs with a Project for the TypeError test
             continue
         violations.extend(_units_combo_call_violations(path))
 

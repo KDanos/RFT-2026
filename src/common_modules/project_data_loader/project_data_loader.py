@@ -1,39 +1,42 @@
-from datetime import datetime
 import csv
 from io import StringIO
 from typing import Any
 
 import pandas as pd
 from PyQt6.QtCore import QSignalBlocker, Qt
-from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (QApplication, QCheckBox, QDialog, QDialogButtonBox, QFrame,
     QHBoxLayout, QHeaderView, QLabel, QLineEdit, QMessageBox, QPlainTextEdit, QPushButton,
     QRadioButton, QSpinBox, QSplitter, QTableWidget, QTableWidgetItem, QVBoxLayout, QWidget,)
 
-from common_modules import check_against_canonical_names, force_numeric, unique_name
-from model.canonical_names import RESERVED_CANONICAL_NAMES, USER_IMPORT_SUFFIX
-from project import ColumnSpec, DataSetLogEntry, ProjectDataManager
-from units import (STANDARD_QUANTITIES, convert_from_normalised_to_user_units,
+from model_classes import ColumnSpec, DataSetLogEntry
+from units import (STANDARD_QUANTITIES, UnitSystem, convert_from_normalised_to_user_units,
     normalise_from_user_units,)
 from units.quantity_combo_box import QuantityComboBox
 from units.units_combo_box import UnitsComboBox
-from utilities_old import is_numeric
+from units.units_manager import FIELD_UNITS
+from utilities import (brand_window_icon, check_against_canonical_names, force_numeric,
+    is_numeric, unique_name,)
 
 
-class DataLoaderDialogProject(QDialog):
+
+class ProjectDataLoader(QDialog):
     # Inherited variables
     # None
 
     def __init__(
         self,
         parent: QWidget | None = None,
-        project: ProjectDataManager | None = None,
+        project_unit_system: UnitSystem = FIELD_UNITS,
+        application_canonical_names: frozenset[str] = frozenset(),
+        application_user_import_suffix: str = "user import",
         ) -> None:
         super().__init__(parent)
 
         # Set project variables
-        self.project: ProjectDataManager | None = project
-
+        self.project_unit_system: UnitSystem = project_unit_system
+        self.canonical_names: frozenset[str] = application_canonical_names
+        self.user_import_suffix: str = application_user_import_suffix
+        
         # Set module variables
         self.imported_df: pd.DataFrame | None = None
         self.imported_column_specs: list[ColumnSpec] = []
@@ -44,7 +47,7 @@ class DataLoaderDialogProject(QDialog):
         self.columns_to_ignore: list[int] = []
         self._is_syncing_columns: bool = False
         self._is_syncing_scroll: bool = False
-        self.user_comment: dict[datetime, str] = {None, ""} 
+        self.user_comment: str = ""
 
         # Initialisation methods
         self._build_ui()
@@ -53,7 +56,7 @@ class DataLoaderDialogProject(QDialog):
     #--------Private UI--------
 
     def _build_ui(self) -> None:
-        self.setWindowIcon(QIcon("resources/images/CY_LOGO_RGB.jpg"))
+        self.setWindowIcon(brand_window_icon())
         self.setWindowTitle("Data Loader")
         self.setWindowFlags(
             self.windowFlags()
@@ -199,16 +202,16 @@ class DataLoaderDialogProject(QDialog):
             return None
 
         #Extract the list of column names
-        col_names = self.define_column_names(selected_mapping_cols, self.mapping_table)
+        col_names = self._define_column_names(selected_mapping_cols, self.mapping_table)
         #Create the Column Specs
-        self.imported_column_specs = self.create_column_specs(
+        self.imported_column_specs = self._create_column_specs(
             selected_mapping_cols,  
             self.mapping_table, 
             col_names
             )
 
         #Collect values in the data rows, ignoring the appropriate ones from the preview table
-        rows, self.info_log = self.populate_data_rows(
+        rows, self.info_log = self._populate_data_rows(
             self.data_rows,
             set(self.rows_to_ignore),
             selected_mapping_cols,
@@ -251,13 +254,42 @@ class DataLoaderDialogProject(QDialog):
         self.accept()
         return mydf
 
+    def _create_column_specs(
+        self,
+        selected_mapping_columns:list[int],
+        mapping_table:QTableWidget,
+        column_names:list[str]
+        )->list[ColumnSpec]:
+        
+        column_specs =[]
+    
+        for idx, mapping_col in enumerate(selected_mapping_columns):
+            #Create the column specs, to hold the units
+            quantity_combo = mapping_table.cellWidget(0,mapping_col)
+            quantity_key = quantity_combo.current_quantity_key() if (
+                quantity_combo is not None
+                and isinstance(quantity_combo, QuantityComboBox)
+                ) else None
+            if quantity_key not in STANDARD_QUANTITIES:
+                raise ValueError(
+                    f"Mapping column {mapping_col} has invalid or missing quantity "
+                    f"{quantity_key!r}; choose a quantity or set Ignore"
+                )
+            units_combo = mapping_table.cellWidget(1,mapping_col)
+            units = units_combo.currentText() if units_combo is not None and isinstance(units_combo, UnitsComboBox) else ""
+            name = column_names[idx]
+            current_spec = ColumnSpec(name,quantity_key, units )
+            column_specs.append(current_spec)
+        
+        return column_specs
+
     def _create_the_dataframe_preview_table(self, dataframe: pd.DataFrame, name: str) -> int:
         mydf = dataframe
 
         #Load Preview Widget
         preview_dialog = QDialog(self)
         preview_dialog.setWindowTitle(f"Data Load Preview Table: {name}")
-        preview_dialog.setWindowIcon(QIcon("resources/images/CY_LOGO_RGB.jpg"))
+        preview_dialog.setWindowIcon(brand_window_icon())
         preview_dialog.setWindowFlags(
             preview_dialog.windowFlags()
             | Qt.WindowType.WindowMaximizeButtonHint
@@ -299,7 +331,7 @@ class DataLoaderDialogProject(QDialog):
                 else:
                     value = mydf.iat[r - 1, c]
                     # Convert from Normalised to display units
-                    if is_numeric(value):
+                    if is_numeric(value) and user_unit is not None:
                         value = convert_from_normalised_to_user_units(user_unit, quantity, value)
 
                         # Apply rounding if requested:
@@ -324,10 +356,27 @@ class DataLoaderDialogProject(QDialog):
             return
         self._select_rows_to_ignore()
 
-    def _get_project_default_units(self, quantity_key: str) -> str:
-        if self.project is None:
-            return ""
-        return self.project.current_unit_system.units_by_quantity.get(quantity_key, "")
+    def _define_column_names(
+        self,
+        selected_mapping_columns:list[int],
+        mapping_table:QTableWidget
+        )->list[str]:
+
+        #Define temporary variables to help with the function
+        col_names = []
+        
+        for mapping_col in selected_mapping_columns:
+            #Extract the name of the column
+            item = mapping_table.item(2,mapping_col)
+            name = item.text().strip() if item and item.text().strip() else f"col_{mapping_col}"
+            canonical_vetted_name = check_against_canonical_names(
+                name, 
+                self.canonical_names, 
+                self.user_import_suffix)
+            uniq_name = unique_name(canonical_vetted_name, col_names)
+            
+            col_names.append(uniq_name)
+        return col_names
 
     def _import_headers_from_preview_table(self, checked: bool) -> None:
         for c in range(1, self.preview_table.columnCount()):
@@ -398,6 +447,73 @@ class DataLoaderDialogProject(QDialog):
             )
             return
 
+    def _populate_data_rows(
+        self,
+        data_rows:list[list[str]],
+        rows_to_ignore:set[int],
+        selected_mapping_columns:list[int],
+        imported_column_specs:list[ColumnSpec],
+        )->tuple[list[list[Any]],list[DataSetLogEntry]]:
+    
+        #Define temporary variables to help with the function
+        info_log:list[DataSetLogEntry] = [] #reset at each import attempt
+        rows:list[list[Any]] = []
+
+        for r in range(len(data_rows)):  
+            #Skip any rows that have been clicked to ignore
+            if r in rows_to_ignore:
+                continue
+
+            row_values_to_import = data_rows[r]
+            row_vals_for_df = []
+            
+            for idx,mapping_col in enumerate(selected_mapping_columns):
+                source_column = mapping_col-1
+                raw_value = row_values_to_import[source_column] if 0<=source_column<len(row_values_to_import) else ""
+                
+                # Normalise the numeric data
+                spec = imported_column_specs[idx]
+                quantity_key = spec.quantity_key
+                user_unit = spec.unit
+                
+                # Is the quantity expected to be numeric?
+                qty = STANDARD_QUANTITIES.get(quantity_key)
+                if qty is not None and qty.is_numeric:
+                    coerced = force_numeric(raw_value)
+                
+                    if coerced is None and not (
+                        raw_value is None 
+                        or (isinstance(raw_value,str) and raw_value.strip()=="")):
+                        new_log_entry = DataSetLogEntry(
+                                        message=f"Non-numeric {quantity_key} value removed; set to None",
+                                        level="warning",
+                                        row=r+1, # +1 so that the row number reflects the source data row (index starting at 1 instead of 0). Unclear what happens with eliminated rows
+                                        column=spec.name,
+                                        column_idx= idx,
+                                        old_value = raw_value,
+                                        new_value = coerced,
+                                        quantity_key = quantity_key,
+                                        reason = f"Expected a numeric value for {quantity_key}"
+                                        )
+
+                        info_log.append(new_log_entry)
+                    if coerced is None:
+                        value = None
+                    elif user_unit:
+                        value = normalise_from_user_units(user_unit,quantity_key,coerced)
+                    else: value = coerced
+
+                else: # Non-numeric quantities (text, well, etc.)
+                    if isinstance (raw_value, str) and raw_value.strip()=="":
+                        value = None
+                    else:
+                        value = raw_value
+
+                row_vals_for_df.append(value)
+            rows.append(row_vals_for_df)
+
+        return rows, info_log
+
     def _recheck_rows_to_ignore(self) -> None:
         if not self.rows_to_ignore:
             return
@@ -412,6 +528,9 @@ class DataLoaderDialogProject(QDialog):
 
     def _refresh_units_for_column(self, col: int) -> None:
         quantity_combo = self.mapping_table.cellWidget(0, col)
+        if not isinstance(quantity_combo, QuantityComboBox):
+            return
+        
         units_combo = self.mapping_table.cellWidget(1, col)
         if not quantity_combo or units_combo is None:
             return
@@ -425,10 +544,7 @@ class DataLoaderDialogProject(QDialog):
                 units_combo.clear()
                 return
             units_combo.update_units_list(qkey)
-            default_unit = self._get_project_default_units(qkey)
-            idx = units_combo.findText(default_unit)
-            if idx >= 0:
-                units_combo.setCurrentIndex(idx)
+            units_combo.set_default_unit(self.project_unit_system)
 
     def _round_decimal_points_in_preview_table(self, decimal_points: int = 1000) -> None:
         if not self.decimals_check_box.isChecked():
@@ -459,6 +575,9 @@ class DataLoaderDialogProject(QDialog):
         self.columns_to_ignore = []
         for c in range(self.mapping_table.columnCount()):
             quantity_combo = self.mapping_table.cellWidget(0, c)
+            if not isinstance(quantity_combo, QuantityComboBox):
+                continue
+            
             if quantity_combo and quantity_combo.currentText() == "Ignore":
                 self.columns_to_ignore.append(c)
 
@@ -482,7 +601,10 @@ class DataLoaderDialogProject(QDialog):
         self.preview_table.verticalHeader().setFixedWidth(v_header_width)
 
     def _sync_resizing_table_column_width(
-        self, logical_index: int, old_size: int, new_size: int
+        self,
+        logical_index: int,
+        _old_size: int,
+        new_size: int,
         ) -> None:
         #Exit the function if already in it
         if self._is_syncing_columns:
@@ -566,11 +688,11 @@ class DataLoaderDialogProject(QDialog):
             #Select the units associated with the quantity
             quantity_chosen = quantity_combo.current_quantity()
             # Guard if the column is selected to be ignored, since the units_combo_box can not populated when quantity combo is set to 'ignore'
-            if quantity_chosen is None:
-                units_combo = UnitsComboBox("length", self.project.current_unit_system)
+            if quantity_chosen is None :
+                units_combo = UnitsComboBox("length", self.project_unit_system)
                 units_combo.clear()           
             else:   
-                units_combo = UnitsComboBox(quantity_chosen.key, self.project.current_unit_system)
+                units_combo = UnitsComboBox(quantity_chosen.key, self.project_unit_system)
 
             self.mapping_table.setCellWidget(0, mapping_col, quantity_combo)
             self.mapping_table.setCellWidget(1, mapping_col, units_combo)
@@ -633,119 +755,4 @@ class DataLoaderDialogProject(QDialog):
         self._update_preview_table()
 
     #--------Public API--------
-
-    def create_column_specs(
-        self,
-        selected_mapping_columns:list[int],
-        mapping_table:QTableWidget,
-        column_names:list[str]
-        )->list[ColumnSpec]:
-        
-        column_specs =[]
-    
-        for idx, mapping_col in enumerate(selected_mapping_columns):
-            #Create the column specs, to hold the units
-            quantity_combo = mapping_table.cellWidget(0,mapping_col)
-            quantity_key = quantity_combo.current_quantity_key() if quantity_combo is not None else None
-            if quantity_key not in STANDARD_QUANTITIES:
-                raise ValueError(
-                    f"Mapping column {mapping_col} has invalid or missing quantity "
-                    f"{quantity_key!r}; choose a quantity or set Ignore"
-                )
-            units_combo = mapping_table.cellWidget(1,mapping_col)
-            units = units_combo.currentText() if units_combo is not None else ""
-            name = column_names[idx]
-            current_spec = ColumnSpec(name,quantity_key, units )
-            column_specs.append(current_spec)
-        
-        return column_specs
-
-    def define_column_names(
-        self,
-        selected_mapping_columns:list[int],
-        mapping_table:QTableWidget
-        )->list[str]:
-
-        #Define temporary variables to help with the function
-        col_names = []
-        
-        for mapping_col in selected_mapping_columns:
-            #Extract the name of the column
-            item = mapping_table.item(2,mapping_col)
-            name = item.text().strip() if item and item.text().strip() else f"col_{mapping_col}"
-            canonical_vetted_name = check_against_canonical_names(
-                name, 
-                RESERVED_CANONICAL_NAMES, 
-                USER_IMPORT_SUFFIX)
-            uniq_name = unique_name(canonical_vetted_name, col_names)
-            
-            col_names.append(uniq_name)
-        return col_names
-
-    def populate_data_rows(
-        self,
-        data_rows:list[list[str]],
-        rows_to_ignore:set[int],
-        selected_mapping_columns:list[int],
-        imported_column_specs:list[ColumnSpec],
-        )->tuple[list[list[Any]],list[DataSetLogEntry]]:
-    
-        #Define temporary variables to help with the function
-        info_log:list[DataSetLogEntry] = [] #reset at each import attempt
-        rows:list[list[Any]] = []
-
-        for r in range(len(data_rows)):  
-            #Skip any rows that have been clicked to ignore
-            if r in rows_to_ignore:
-                continue
-
-            row_values_to_import = data_rows[r]
-            row_vals_for_df = []
-            
-            for idx,mapping_col in enumerate(selected_mapping_columns):
-                source_column = mapping_col-1
-                raw_value = row_values_to_import[source_column] if 0<=source_column<len(row_values_to_import) else ""
-                
-                # Normalise the numeric data
-                spec = imported_column_specs[idx]
-                quantity_key = spec.quantity_key
-                user_unit = spec.unit
-                
-                # Is the quantity expected to be numeric?
-                qty = STANDARD_QUANTITIES.get(quantity_key)
-                if qty is not None and qty.is_numeric:
-                    coerced = force_numeric(raw_value)
-                
-                    if coerced is None and not (
-                        raw_value is None 
-                        or (isinstance(raw_value,str) and raw_value.strip()=="")):
-                        new_log_entry = DataSetLogEntry(
-                                        message=f"Non-numeric {quantity_key} value removed; set to None",
-                                        level="warning",
-                                        row=r+1, # +1 so that the row number reflects the source data row (index starting at 1 instead of 0). Unclear what happens with eliminated rows
-                                        column=spec.name,
-                                        column_idx= idx,
-                                        old_value = raw_value,
-                                        new_value = coerced,
-                                        quantity_key = quantity_key,
-                                        reason = f"Expected a numeric value for {quantity_key}"
-                                        )
-
-                        info_log.append(new_log_entry)
-                    if coerced is None:
-                        value = None
-                    elif user_unit:
-                        value = normalise_from_user_units(user_unit,quantity_key,coerced)
-                    else: value = coerced
-
-                else: # Non-numeric quantities (text, well, etc.)
-                    if isinstance (raw_value, str) and raw_value.strip()=="":
-                        value = None
-                    else:
-                        value = raw_value
-
-                row_vals_for_df.append(value)
-            rows.append(row_vals_for_df)
-
-        return rows, info_log
-    
+    # (none)

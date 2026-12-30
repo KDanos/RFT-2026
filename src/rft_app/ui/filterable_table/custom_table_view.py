@@ -1,7 +1,8 @@
 from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtWidgets import QCheckBox, QHeaderView, QSpinBox, QTableView
 
-from project import ColumnSpec, ProjectDataManager
+from model_classes import ColumnSpec
+from project import ProjectDataManager
 from ui.filterable_table.filterable_header_view import FilterableHeaderView
 from ui.filterable_table.pandas_table_model import PandasTableModel
 from ui.filterable_table.proxy_model import ProxyFilterModel

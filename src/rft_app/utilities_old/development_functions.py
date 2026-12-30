@@ -6,6 +6,7 @@ import sys
 
 from PyQt6.QtCore import QObject, Qt
 from PyQt6.QtGui import QKeyEvent
+from PyQt6.QtWidgets import QWidget
 
 
 def print_current_location_function(obj: QObject) -> None:
@@ -32,7 +33,16 @@ def reload_app(entry_script: str | None = None) -> None:
     script_path = os.path.abspath(entry_script or sys.argv[0])
     os.execl(python, python, script_path)
 
-class DevReloadMixin:
+
+from typing import TYPE_CHECKING
+if TYPE_CHECKING:
+    from PyQt6.QtWidgets import QWidget
+    _DevReloadBase = QWidget
+else:
+    _DevReloadBase = object
+
+
+class DevReloadMixin(_DevReloadBase):
     """Dev-only mixin: hold A+F together to restart the app.
 
     Mix into the main window during development, e.g.
@@ -59,19 +69,19 @@ class DevReloadMixin:
 
     #--------Public API--------
 
-    def keyPressEvent(self, event: QKeyEvent) -> None:
+    def keyPressEvent(self, a0: QKeyEvent|None) -> None:
         """Dev-only: record pressed keys; A+F together reloads the app."""
-        if event.isAutoRepeat():
+        if a0.isAutoRepeat():
             return
-        self._keys_down.add(event.key())
+        self._keys_down.add(a0.key())
         if Qt.Key.Key_A in self._keys_down and Qt.Key.Key_F in self._keys_down:
             reload_app()
             return
-        super().keyPressEvent(event)
+        super().keyPressEvent(a0)
 
-    def keyReleaseEvent(self, event: QKeyEvent) -> None:
+    def keyReleaseEvent(self, a0: QKeyEvent|None) -> None:
         """Dev-only: clear released keys from the A+F chord tracker."""
-        if event.isAutoRepeat():
+        if a0.isAutoRepeat():
             return
-        self._keys_down.discard(event.key())
-        super().keyReleaseEvent(event)
+        self._keys_down.discard(a0.key())
+        super().keyReleaseEvent(a0)

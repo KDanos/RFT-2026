@@ -8,6 +8,11 @@
   // src/rft_app  -> units, model, project, ui, utilities_old
   "extraPaths": [
     "src",
-    "src/rft_app"
-  ]
+    "src/rft_app",
+    "src/common_modules",
+  ],
+    // Stops the editor flagging calls such as spin.lineEdit().setReadOnly(...)
+  // when a PyQt stub says the result may be None. Runtime widgets still return
+  // a real line edit, so these None checks are not required in this project.
+  "reportOptionalMemberAccess": "none"
 }

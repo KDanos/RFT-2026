@@ -1,5 +1,5 @@
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QIcon, QShowEvent
+from PyQt6.QtGui import QShowEvent
 from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
@@ -14,6 +14,7 @@ from qtpy.QtWidgets import QMessageBox
 from ui.filterable_table.filter_combos import NumberFilterCombo, TextFilterCombo
 from ui.filterable_table.filter_specs import FilterSpecNumber, FilterSpecText, NumberClause, TextClause
 from units import STANDARD_QUANTITIES, normalise_from_user_units
+from utilities import brand_window_icon
 
 
 class FilteringWindow(QDialog):
@@ -107,7 +108,7 @@ class FilteringWindow(QDialog):
     def _build_ui(self) -> None:
         window_title = "Number Filter" if self.column_is_numeric else "Text Filter"
         self.setWindowTitle(window_title)
-        self.setWindowIcon(QIcon("resources/images/CY_LOGO_RGB.jpg"))
+        self.setWindowIcon(brand_window_icon())
 
         self.main_layout = QVBoxLayout(self)
 

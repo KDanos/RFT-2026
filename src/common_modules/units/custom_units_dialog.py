@@ -6,7 +6,7 @@ from project import ProjectDataManager
 from units.units_manager import BUILT_IN_UNIT_SYSTEMS, UnitSystem
 from .units_combo_box import UnitsComboBox
 from units import STANDARD_QUANTITIES
-from common_modules import unique_name
+from utilities import unique_name
 from utilities_old import clear_layout_items
 from ui import app_icon
 

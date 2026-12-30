@@ -2,25 +2,16 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from datetime import datetime, timezone
+
+# Re-export the moved classes so older pickled projects can still resolve
+# model.data_models.ColumnSpec / DataSet / DataSetLogEntry.
+from model_classes import ColumnSpec, DataSet, DataSetLogEntry  # noqa: F401
 from typing import Any
 
 import pandas as pd
 
 from model.fluid_model import Fluid, FluidContact
 from model.view_state import RectAnnotation, StraightLineAnnotation, ViewWidgetSidebar
-
-@dataclass
-class DataSet:
-    """Contains the dataframe, column specs and metadata of after data load for
-        persistence and usage in the project"""
-    name: str
-    dataframe: pd.DataFrame
-    column_specs: list[ColumnSpec]
-    info_log: list[DataSetLogEntry] = field(default_factory=list)
-    created_at: datetime = field(default_factory=lambda: datetime.now(timezone.utc))
-    created_by: str = "Undefined"
-    user_comments: list[tuple[datetime, str]] = field(default_factory=list)
 
 @dataclass
 class AnalysisObject:
@@ -55,7 +46,7 @@ class AnalysisObject:
                 sidebar.ref_fluid = None
 
     def duplicate_fluid(self, fluid: Fluid, depth_shift: float) -> Fluid:
-        from common_modules import unique_name
+        from utilities import unique_name
         new_name = unique_name(
             fluid.name,
             [f.name for f in self.fluids],
@@ -79,7 +70,7 @@ class AnalysisObject:
         return any(view.is_visible for view in self.analysis_views)
 
     def rename_fluid(self, fluid: Fluid, new_name: str) -> None:
-        from common_modules import unique_name
+        from utilities import unique_name
         checked_name = unique_name(
             new_name,
             [f.name for f in self.fluids if f is not fluid],
@@ -103,31 +94,3 @@ class AnalysisView:
     sidebar: ViewWidgetSidebar = field(default_factory=ViewWidgetSidebar)
     user_dataset:DataSet|None = None
 
-
-@dataclass(frozen=True)
-class ColumnSpec:
-    """Metadata for a single column of an imported DataFrame
-
-    Stored alongside the DataFrame (not inside it). The DataFrame holds only alpha-numeric or empty values.
-    ColumnSpec records what those values mean (Quantity) and in which units they were imported
-    """
-    name: str
-    quantity_key: str
-    unit: str | None = None
-
-
-
-
-
-@dataclass
-class DataSetLogEntry:
-    message: str
-    level: str = "Warning"
-    timestamp: datetime = field(default_factory=lambda: datetime.now())
-    row: int | None = None
-    column: str | None = None
-    column_idx: int | None = None
-    old_value: Any = None
-    new_value: Any = None
-    quantity_key: str | None = None
-    reason: str | None = None

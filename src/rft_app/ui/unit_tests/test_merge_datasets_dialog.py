@@ -13,7 +13,7 @@ SRC_ROOT = Path(__file__).resolve().parents[3]
 if str(SRC_ROOT) not in sys.path:
     sys.path.insert(0, str(SRC_ROOT))
 
-from model.data_models import DataSet  # noqa: E402
+from model_classes import DataSet  # noqa: E402
 from project import ProjectDataManager  # noqa: E402
 from project.unit_tests.test_load_merge_analysis import (  # noqa: E402
     CONVERSION_COLUMNS,
@@ -30,7 +30,7 @@ MERGE_INSUFFICIENT_DATASETS_MESSAGE = (
     "Please load more data via the 'Load Data' module first."
 )
 
-# Specs as stored after populate_data_rows (SI storage units).
+# Specs as stored after _populate_data_rows (SI storage units).
 ORIGINAL_SPECS: list[tuple[str, str, str | None]] = [
     ("TVDSL", "length", "m"),
     ("Formation Pressure (user import)", "pressure", "Pa"),
@@ -191,7 +191,7 @@ def setup_two_merge_columns(
 def rename_merged_header(
     dlg: MergeDatasetsDialog, idx: int, text: str, qapp: QApplication
     ) -> str:
-    from common_modules import unique_name
+    from utilities import unique_name
 
     others = [h for i, h in enumerate(dlg.row_headers) if i != idx]
     header = unique_name(text, others)

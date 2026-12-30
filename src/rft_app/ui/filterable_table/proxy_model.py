@@ -6,7 +6,7 @@ from ui.filterable_table.filter_specs import (FilterSpec, FilterSpecNumber, filt
 from ui.filterable_table.pandas_table_model import PandasTableModel
 from units import (STANDARD_QUANTITIES, convert_from_normalised_to_user_units,
     normalise_from_user_units,)
-from utilities_old import round_value_to_decimal_points
+from utilities import round_value_to_decimal_points_or_integer
 
 import pandas as pd
 
@@ -59,8 +59,8 @@ class ProxyFilterModel(QSortFilterProxyModel):
         user_value = convert_from_normalised_to_user_units(
             unit, quantity_key, raw_cell_value
             )
-        rounded = round_value_to_decimal_points(
-            user_value, self.decimals_check_box, self.decimal_limit_spin
+        rounded = round_value_to_decimal_points_or_integer(
+            user_value, self.decimals_check_box.isChecked(), self.decimal_limit_spin.value()
             )
         try:
             rounded_float = float(rounded)

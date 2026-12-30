@@ -6,14 +6,14 @@ from PyQt6.QtWidgets import (QCheckBox, QDialog, QFrame, QGridLayout, QHBoxLayou
 
 import pandas as pd
 
-from model.data_models import ColumnSpec
+from model_classes import ColumnSpec
 from ui import app_icon
 from ui.filterable_table.filter_combos import NumberFilters, TextFilters
 from ui.filterable_table.filter_specs import FilterSpecNumberSpecial, FilterSpecValues
 from ui.filterable_table.filter_window import FilteringWindow
 from ui.filterable_table.proxy_model import ProxyFilterModel
 from units import STANDARD_QUANTITIES, convert_from_normalised_to_user_units
-from utilities_old import round_value_to_decimal_points
+from utilities import round_value_to_decimal_points_or_integer
 
 
 class FilterByRowMenu(QMenu):
@@ -261,8 +261,8 @@ class FilterByRowMenu(QMenu):
                 value = convert_from_normalised_to_user_units(
                     self.column_units, self.column_quantity_key, value
                 )
-                value = round_value_to_decimal_points(
-                    value, self.decimals_check_box, self.decimal_limit_spin
+                value = round_value_to_decimal_points_or_integer(
+                    value, self.decimals_check_box.isChecked(), self.decimal_limit_spin.value()
                 )
                 display_value = str(value)
 
@@ -401,8 +401,8 @@ class FilterByRowMenu(QMenu):
                 user_value = convert_from_normalised_to_user_units(
                     self.column_units, self.column_quantity_key, si_value
                 )
-                user_value = round_value_to_decimal_points(
-                    user_value, self.decimals_check_box, self.decimal_limit_spin
+                user_value = round_value_to_decimal_points_or_integer(
+                    user_value, self.decimals_check_box.isChecked(), self.decimal_limit_spin.value()
                 )
                 label = str(user_value)
                 groups.setdefault(label, set()).add(si_value)

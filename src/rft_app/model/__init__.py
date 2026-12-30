@@ -5,7 +5,7 @@ from .canonical_names import (
     RESERVED_CANONICAL_NAMES,
     USER_IMPORT_SUFFIX,
     )
-from .data_models import AnalysisObject, AnalysisView, ColumnSpec, DataSet, DataSetLogEntry
+from .data_models import AnalysisObject, AnalysisView
 from .fluid_model import (
     STANDARD_FLUIDS,
     Fluid,
@@ -21,9 +21,6 @@ __all__ = [
     "CANONICAL_EXCESS_PRESSURE",
     "CANONICAL_FORMATION_PRESSURE",
     "CANONICAL_VERTICAL_DEPTH",
-    "ColumnSpec",
-    "DataSet",
-    "DataSetLogEntry",
     "Fluid",
     "FluidContact",
     "FluidType",

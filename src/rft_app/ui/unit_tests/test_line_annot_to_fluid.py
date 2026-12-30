@@ -20,7 +20,8 @@ from model.canonical_names import (  # noqa: E402
     CANONICAL_FORMATION_PRESSURE,
     CANONICAL_VERTICAL_DEPTH,
 )
-from model.data_models import AnalysisObject, AnalysisView, ColumnSpec  # noqa: E402
+from model.data_models import AnalysisObject, AnalysisView  # noqa: E402
+from model_classes import ColumnSpec  # noqa: E402
 from model.view_state import StraightLineAnnotation  # noqa: E402
 from project.manager import ProjectDataManager  # noqa: E402
 from ui.analysis_view.new_fluid_dialog import NewFluidDialog  # noqa: E402

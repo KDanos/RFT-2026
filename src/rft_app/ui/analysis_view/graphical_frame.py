@@ -2,7 +2,8 @@ from PyQt6.QtCore import QSignalBlocker
 from PyQt6.QtWidgets import QFrame, QHBoxLayout, QSizePolicy, QVBoxLayout, QWidget
 import pyqtgraph as pg
 
-from project import AnalysisView, ColumnSpec, ProjectDataManager
+from model_classes import ColumnSpec
+from project import AnalysisView, ProjectDataManager
 from model.canonical_names import CANONICAL_EXCESS_PRESSURE, CANONICAL_FORMATION_PRESSURE
 from ui.main_window.project_signals import ProjectSignals
 from ui.depth_gradient_chart.depth_gradient_chart import DepthGradientChart

@@ -1,5 +1,5 @@
 from PyQt6.QtWidgets import QFrame, QTreeWidget, QTreeWidgetItem, QWidget
-from project import DataSet
+from model_classes import DataSet
 
 
 class DataframeTree(QTreeWidget):

@@ -1,13 +1,13 @@
 import copy
 import pandas as pd
-from PyQt6.QtGui import QIcon
 from PyQt6.QtWidgets import (QComboBox, QDialog, QDialogButtonBox, QHBoxLayout, QLabel,
     QLineEdit, QVBoxLayout, QWidget,)
 
-from project import AnalysisObject, AnalysisView, ColumnSpec, ProjectDataManager
+from model_classes import ColumnSpec
+from project import AnalysisObject, AnalysisView, ProjectDataManager
 from model import ViewWidgetSidebar
 from ui.analysis_view.analysis_view_data_manager import insert_excess_pressure_column
-from common_modules import unique_name
+from utilities import brand_window_icon, unique_name
 
 
 class NewViewDialog(QDialog):
@@ -44,7 +44,7 @@ class NewViewDialog(QDialog):
 
     def _build_ui(self) -> None:
         # Design the window
-        self.setWindowIcon(QIcon("resources/images/CY_LOGO_RGB.jpg"))
+        self.setWindowIcon(brand_window_icon())
         self.setWindowTitle(f"{self.analysis.name}: Start a new view")
 
         # Chose a name

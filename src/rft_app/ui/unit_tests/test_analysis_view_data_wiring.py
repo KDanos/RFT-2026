@@ -20,12 +20,8 @@ from model.canonical_names import (  # noqa: E402
     CANONICAL_FORMATION_PRESSURE,
     CANONICAL_VERTICAL_DEPTH,
     )
-from model.data_models import (  # noqa: E402
-    AnalysisObject,
-    AnalysisView,
-    ColumnSpec,
-    DataSet,
-    )
+from model.data_models import AnalysisObject, AnalysisView  # noqa: E402
+from model_classes import ColumnSpec, DataSet  # noqa: E402
 from project.manager import ProjectDataManager  # noqa: E402
 from ui.analysis_view.analysis_view_data_manager import (  # noqa: E402
     insert_excess_pressure_column,

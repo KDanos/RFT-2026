@@ -1,7 +1,8 @@
 from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import QLabel, QMessageBox, QWidget
 
-from project import AnalysisObject, ColumnSpec, DataSet, ProjectDataManager
+from model_classes import ColumnSpec, DataSet
+from project import AnalysisObject, ProjectDataManager
 from ui.main_window.project_signals import ProjectSignals
 from ui.widgets.dialog_data_loader_analysis import DataLoaderDialogAnalysis
 

@@ -7,9 +7,10 @@ from simpleeval import SimpleEval
 from model.canonical_names import (CANONICAL_EXCESS_PRESSURE, CANONICAL_FORMATION_PRESSURE,
     CANONICAL_VERTICAL_DEPTH,)
 from model.fluid_model import Fluid
-from project import AnalysisObject, AnalysisView, ColumnSpec, DataSet, ProjectDataManager
+from model_classes import ColumnSpec, DataSet
+from project import AnalysisObject, AnalysisView, ProjectDataManager
 from units import get_project_default_units
-from common_modules import unique_name
+from utilities import unique_name
 
 
 SERIES_COLORS = [

@@ -8,7 +8,8 @@ import numpy as np
 import pandas as pd
 import pyqtgraph as pg
 
-from project import AnalysisView, ColumnSpec, ProjectDataManager
+from model_classes import ColumnSpec
+from project import AnalysisView, ProjectDataManager
 from model.canonical_names import CANONICAL_VERTICAL_DEPTH
 from model.view_state import RectAnnotation, StraightLineAnnotation
 from ui.depth_gradient_chart.depth_chart_menu import DepthChartMenu

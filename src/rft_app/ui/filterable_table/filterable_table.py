@@ -4,7 +4,8 @@ from PyQt6.QtWidgets import (
     QSpinBox, QTableWidget, QVBoxLayout,
 )
 
-from project import ColumnSpec, ProjectDataManager
+from model_classes import ColumnSpec
+from project import ProjectDataManager
 from ui import app_icon
 from ui.filterable_table.custom_table_view import CustomTableView
 from units.units_combo_box import UnitsComboBox

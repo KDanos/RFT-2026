@@ -4,7 +4,8 @@ from typing import TYPE_CHECKING
 
 from PyQt6.QtWidgets import QWidget
 
-from project import AnalysisView, ColumnSpec, ProjectDataManager
+from model_classes import ColumnSpec
+from project import AnalysisView, ProjectDataManager
 from ui.depth_gradient_chart.depth_gradient_chart import DepthGradientChart
 from ui.depth_gradient_chart.fluid_line_xs_pressure import FluidLineXsPressure
 from ui.main_window.project_signals import ProjectSignals

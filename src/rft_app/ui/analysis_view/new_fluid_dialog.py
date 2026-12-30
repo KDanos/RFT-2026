@@ -14,7 +14,7 @@ if TYPE_CHECKING:
 from ui.main_window.project_signals import ProjectSignals
 from units import convert_from_normalised_to_user_units
 from units.units_combo_box import UnitsComboBox
-from common_modules import unique_name
+from utilities import unique_name
 
 if TYPE_CHECKING:
     from ui.depth_gradient_chart.line_annot import LineAnnot

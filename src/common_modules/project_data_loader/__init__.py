@@ -1,5 +1,5 @@
-from .dialog_data_loader_project import DataLoaderDialogProject
+from .project_data_loader import ProjectDataLoader
 
 __all__ = [
-    "DataLoaderDialogProject",
+    "ProjectDataLoader",
 ]

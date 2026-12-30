@@ -1,4 +1,6 @@
 
+import sys
+
 import qtawesome as qta
 from PyQt6.QtGui import QFont, QIcon
 from pathlib import Path
@@ -9,6 +11,25 @@ ACTIVE         = "#0d4f80"   # hover / pressed (a touch darker)
 DISABLED_GREY  = "#bbbbbb"
 
 STYLES_DIR = Path(__file__).resolve().parent/"styles"
+
+# Change only this name when the RFT logo file changes.
+APPLICATION_LOGO_FILENAME = "261230_RFT_logo.jpg"
+
+
+def _rft_app_root() -> Path:
+    if getattr(sys, "frozen", False):
+        return Path(sys._MEIPASS) / "rft_app"
+
+    # Development: this file is rft_app/ui/icons.py
+    return Path(__file__).resolve().parent.parent
+
+
+def application_logo_path() -> Path:
+    return _rft_app_root() / "resources" / "images" / APPLICATION_LOGO_FILENAME
+
+
+def application_window_icon() -> QIcon:
+    return QIcon(str(application_logo_path()))
 
 def app_icon (name:str)->QIcon:
     "Return a QIcon styled with the app's icon palette"

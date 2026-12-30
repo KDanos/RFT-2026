@@ -5,14 +5,15 @@ from PyQt6.QtWidgets import (QComboBox, QDialog, QFrame, QGridLayout, QLabel, QL
 import pandas as pd
 
 from model.canonical_names import CANONICAL_FORMATION_PRESSURE, CANONICAL_VERTICAL_DEPTH
-from project import AnalysisObject, ColumnSpec, DataSet, ProjectDataManager
+from model_classes import ColumnSpec, DataSet
+from project import AnalysisObject, ProjectDataManager
 from ui.filterable_table.filterable_table import FilterableTable
 from ui.main_window.sidebar import AllDataSetsTree
 from units import STANDARD_QUANTITIES, convert_from_normalised_to_user_units
 from units.units_combo_box import UnitsComboBox
-from common_modules import unique_name
-from utilities_old import (get_tree_item_by_name, get_tree_top_level_item_by_name, is_numeric,
-    round_value_to_decimal_points, update_tree_ancestors, update_tree_descendants,)
+from utilities import unique_name
+from utilities_old import (get_tree_item_by_name, get_tree_top_level_item_by_name, 
+    update_tree_ancestors, update_tree_descendants,)
 
 
 class DataLoaderDialogAnalysis(QDialog):
